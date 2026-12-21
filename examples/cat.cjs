@@ -1,5 +1,5 @@
 // Each pose is drawn on a fresh frame so the scarf, boots and glints can move independently.
-module.exports = P => {
+module.exports = (P,size={}) => {
   const a=P.create({name:'宇宙ねこ',w:64,h:64,frames:8,ms:[150,130,150,150,150,120,90,150],layers:['星と惑星','宇宙服','ヘルメット','きらめき']})
   for(let i=0;i<8;i++){
     const u=[0,-1,-2,-2,-1,0,1,1][i], wave=[0,1,2,1,0,-1,-2,-1][i]
@@ -179,6 +179,29 @@ module.exports = P => {
     stamp(q,39,29,['....R','...R.','..V..','VV...'])
     q.rect(25,10+u,6,1,6)
     stamp(light,17,26,['.V.','V6V','.V.'])
+  }
+  // Keep small facial features aligned to the 32 px grid on every pose.
+  if(size.w===32&&size.h===32){
+    P.resize(a,32,32)
+    for(let i=0;i<8;i++){
+      const y=[0,0,-1,-1,0,0,1,1][i],q=P.pen(a,i,2)
+      q.rect(9,7+y,13,9,'G')
+      q.stamp(9,7+y,[
+        '.00.......00.',
+        '.6500...0FE0.',
+        '.6A55000FBE0.',
+        '.6B56666EBE0.',
+        '056666666EE50',
+        i===6?'0555555555550':'0560555550550',
+        i===6?'0500055500050':'0550558550550',
+        '07BB55055BB70',
+        '.07770707770.',
+        '..044444440..',
+        '...0000000...'])
+      const r=P.pen(a,i,3)
+      r.stamp(3,7,['.F.','F6F','.F.'])
+      r.stamp(28,17,['.F.','F6F','.F.'])
+    }
   }
   return a
 }

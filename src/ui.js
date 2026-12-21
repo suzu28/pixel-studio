@@ -113,7 +113,7 @@ function status(s){list('status',[icon('cloud'),s])}
 async function persist(){
   try{
     status('保存中…')
-    await storage(key,{lib,index:lib.indexOf(a),liveIndex:lib.indexOf(liveAsset),dirty,revision})
+    await storage(key,{lib,sizeVersion:1,index:lib.indexOf(a),liveIndex:lib.indexOf(liveAsset),dirty,revision})
     status(dirty&&a===liveAsset?'ファイル未反映':'自動保存済み')
   }catch{status('保存不可・JSON保存を推奨');toast('自動保存ができません。保存からJSONを書き出してください')}
 }
@@ -249,7 +249,10 @@ function drawFrames(){
 }
 function refresh(){
   list('title',[element('span','',a.name),icon('edit')])
-  list('size',[icon('size'),a.w+' × '+a.h+' px',icon('down')])
+  const multi=!!a.alternates
+  list('size',[icon('size'),a.w+' × '+a.h+' px',...(multi?[icon('down')]:[])])
+  $('size').disabled=!multi
+  $('size').title=multi?'生成済みの解像度を切り替え':'この作品は1サイズです。表示倍率は右側の − / ＋ で変えられます。'
   text('details',a.w+' × '+a.h+' px　 ·　'+a.palette.length+' 色　 ·　'+a.frames.length+' コマ')
   $('undo').disabled=!past.length;$('redo').disabled=!future.length
   drawTools();drawLib();drawFrames();drawLayers();drawColors();render();animateMini(true)
@@ -270,7 +273,7 @@ function play(){
   tick()
 }
 function go(i){stop();f=(i+a.frames.length)%a.frames.length;render();frameInfo();revealFrame();drawLayers();animateMini(true)}
-function snapshot(){return {data:structuredClone(a),f,l,c}}
+function snapshot(){return {data:structuredClone(P.single(a)),f,l,c}}
 function record(){
   stop();past.push(snapshot());future=[]
   while(past.length>Math.max(2,Math.min(60,Math.floor(16000000/(a.w*a.h*a.layers.length*a.frames.length)))))past.shift()
@@ -283,7 +286,14 @@ function replaceA(b){
   if(a===liveAsset)liveAsset=b
   lib[lib.indexOf(a)]=b;a=b
 }
-function restore(s){replaceA(s.data);f=s.f;l=s.l;c=s.c}
+function restore(s){
+  const b=s.data
+  if(a.alternates){
+    b.alternates=a.alternates
+    for(const v of b.alternates)v.name=b.name
+  }
+  replaceA(b);f=s.f;l=s.l;c=s.c
+}
 function change(fn){
   record()
   try{fn()}catch(e){restore(past.pop());toast(e.message);return}
@@ -300,7 +310,7 @@ function undo(redo=false){
   commit()
 }
 function select(b){
-  stop();a=b;f=0;l=a.layers.length-1;c=Math.min(c,a.palette.length-1)
+  stop();sessions.clear();a=b;f=0;l=a.layers.length-1;c=Math.min(c,a.palette.length-1)
   past=[];future=[];fit();refresh();persist()
 }
 function append(b){lib.push(b);select(b)}
@@ -309,7 +319,7 @@ function assetMenu(b){
   text('assetName',b.name)
   $('remove').disabled=lib.length===1||b===liveAsset
   bind('rename',()=>{if(b!==a)select(b);rename()})
-  bind('dup',()=>{modal.close();const v=structuredClone(b);v.name+=' コピー';append(v)})
+  bind('dup',()=>{modal.close();const v=structuredClone(b);v.name+=' コピー';append(P.read(v))})
   bind('remove',()=>{
     if(confirm(b.name+' をライブラリから削除しますか？')){
       lib.splice(lib.indexOf(b),1);modal.close()
@@ -317,25 +327,67 @@ function assetMenu(b){
     }
   })
 }
-function rename(){nameDialog('作品名',a.name,n=>change(()=>a.name=n))}
-function dimensions(isNew){
-  const fields='<div class="row">'+['幅','高さ'].map((name,i)=>'<label class="grow">'+name+' (px)<input id="dim'+i+'" type="number" min="1" max="256" required value="'+(isNew?32:i?a.h:a.w)+'"></label>').join('')+'</div>'
-  dialog(isNew?'新しい作品':'キャンバスサイズ',
-    (isNew?'<label>作品名<input id="artName" maxlength="80" value="無題" required></label>':'')+fields+
-    '<div class="row" id="sizes"></div>'+
-    (isNew?'<label>パレット<select id="initial"></select></label>':'<label>変更方法<select id="how"><option value="scale">絵も拡大・縮小（最近傍）</option><option value="center">中央に配置して余白を追加・切り抜き</option><option value="origin">左上を固定して余白を追加・切り抜き</option></select></label><small>全レイヤー・全コマに適用します。縮小すると細部が失われる場合があります。</small>')+ok(isNew?'作成':'適用'),()=>{
-      const w=+$('dim0').value,h=+$('dim1').value
-      if(isNew){
-        const v=options()[+$('initial').value]||{name:a.paletteName,colors:a.palette}
-        const b=P.create({name:$('artName').value.trim()||'無題',w,h,palette:v.colors})
-        b.paletteName=v.name;append(b);choose(0)
-      }else{
-        P.dimensions(w,h,a.frames.length,a.layers.length)
-        change(()=>P.resize(a,w,h,$('how').value));fit()
-      }
+function rename(){
+  nameDialog('作品名',a.name,n=>{
+    for(const b of [a,...(a.alternates||[])])b.name=n
+    for(const state of [ ...sessions.values(),{past,future} ])
+      for(const snap of [...state.past,...state.future])snap.data.name=n
+    commit()
+  })
+}
+const sizeFields='<label>生成する解像度<select id="preset"><option value="all">おまかせ（32・64・128 px の3種類）</option>'+
+  [16,32,48,64,128,256].map(n=>'<option value="'+n+'">'+n+' × '+n+' px のみ</option>').join('')+
+  '<option value="custom">幅と高さを指定</option></select></label>'+
+  '<div id="customSize" hidden><div class="row">'+['幅','高さ'].map((name,i)=>'<label class="grow">'+name+' (px)<input id="dim'+i+'" type="number" min="1" max="256" required value="64"></label>').join('')+'</div></div>'
+function initSizes(){
+  $('preset').onchange=()=>{
+    const custom=$('preset').value==='custom'
+    $('customSize').hidden=!custom
+    $('dim0').disabled=$('dim1').disabled=!custom
+  }
+  $('preset').onchange()
+}
+function requestedSize(){
+  const v=$('preset').value
+  if(v==='all')return {}
+  return v==='custom'?{w:+$('dim0').value,h:+$('dim1').value}:{w:+v,h:+v}
+}
+function newArt(){
+  dialog('新しい作品','<label>作品名<input id="artName" maxlength="80" value="無題" required></label>'+
+    sizeFields+'<small>作成後は生成したサイズだけを選べます。描いた内容はサイズごとに独立して保存されます。</small>'+
+    '<label>パレット<select id="initial"></select></label>'+ok('作成'),()=>{
+      const v=options()[+$('initial').value]||{name:a.paletteName,colors:a.palette}
+      const b=P.project({name:$('artName').value.trim()||'無題',...requestedSize(),palette:v.colors})
+      for(const item of [b,...(b.alternates||[])])item.paletteName=v.name
+      append(b);choose(0)
     })
-  if(isNew)fillPal($('initial'))
-  list('sizes',[16,32,48,64,128,256].map(n=>button(n,()=>{$('dim0').value=$('dim1').value=n})))
+  initSizes();fillPal($('initial'))
+}
+const sessions=new Map()
+function switchSize(w,h){
+  if(a.w===w&&a.h===h)return
+  stop()
+  const next=P.pick(a,w,h)
+  sessions.set(P.sizeKey(a),{f,l,c,past,future})
+  replaceA(next)
+  const state=sessions.get(P.sizeKey(a))
+  f=state?.f??Math.min(f,a.frames.length-1)
+  l=state?.l??Math.min(l,a.layers.length-1)
+  c=state?.c??Math.min(c,a.palette.length-1)
+  past=state?.past??[];future=state?.future??[]
+  fit();refresh();persist()
+}
+function sizeDialog(){
+  if(!a.alternates)return
+  dialog('生成済みの解像度','<div id="choices"></div><small>各サイズは別々に編集できます。切り替えても元の絵やコマは変わりません。JSONにはすべてのサイズが保存されます。</small>')
+  list('choices',P.drawings(a).map(b=>{
+    const current=b.w===a.w&&b.h===a.h
+    const btn=button(b.w+' × '+b.h,()=>{modal.close();switchSize(b.w,b.h)},'',current?'on':'')
+    btn.dataset.size=P.sizeKey(b)
+    const m=thumb(b,Math.min(f,b.frames.length-1));m.className='checker'
+    btn.prepend(m);btn.append(element('small','',current?'選択中':b.frames.length+' コマ'))
+    return btn
+  }))
 }
 function addLayer(){
   change(()=>{
@@ -507,7 +559,7 @@ function sheet(all,scale){
   return m
 }
 async function output(kind,scale){
-  const name=a.name
+  const name=a.name+(a.alternates?'-'+P.sizeKey(a):'')
   if(kind==='gif')download(P.gif(a,scale),name+'.gif','image/gif')
   else{
     const m=sheet(kind==='sheet',scale)
@@ -517,7 +569,7 @@ async function output(kind,scale){
   }
 }
 function exportDialog(){
-  dialog('書き出し','<label>形式<select id="format"><option value="gif">GIF アニメーション</option><option value="png">PNG ・現在のコマ</option><option value="sheet">PNG ・横一列のスプライトシート</option></select></label><label>出力倍率<select id="scale"></select></label><p id="summary"></p><small>表示中のレイヤーを合成します。透明部分はそのまま出力されます。GIF の表示時間は10ms単位に丸めます。</small>'+ok('書き出し'),()=>{
+  dialog('書き出し','<label>形式<select id="format"><option value="gif">GIF アニメーション</option><option value="png">PNG ・現在のコマ</option><option value="sheet">PNG ・横一列のスプライトシート</option></select></label><label>出力倍率<select id="scale"></select></label><p id="summary"></p><small>選択中の解像度で表示中のレイヤーを合成します。透明部分はそのまま出力されます。GIF の表示時間は10ms単位に丸めます。</small>'+ok('書き出し'),()=>{
     output($('format').value,+$('scale').value).catch(e=>alert(e.message))
   })
   list('scale',[1,2,3,4,6,8,10,12,16,24,32].map(v=>new Option(v+' ×',v)))
@@ -558,11 +610,16 @@ function aiDialog(){
     bind('push',push);bind('pull',()=>{modal.close();poll(true)});bind('backup',jsonSave)
     return
   }
-  dialog('AI 連携','<p>ローカルのAIに PixelStudio フォルダを開かせ、次のように依頼します。作った作品は JSON をドロップして編集できます。</p><textarea id="ask"></textarea><button id="copyAsk" class="ai">依頼文をコピー</button><div class="row"><button id="pass">作品 JSON を保存</button><button id="receive">AI の JSON を開く</button></div><small>ファイルを直接共有して作業する場合は、フォルダで次のコマンドを実行し、表示されたURLを開きます。</small><code>node studio.cjs serve art.json</code><small>この画面から外部への送信はありません。AIとの会話はお使いのAIアプリで行います。</small>')
-  $('ask').value='PixelStudio の AGENTS.md を読んで、'+a.w+'×'+a.h+' px で、風に揺れる花と蝶のドット絵を作って。8コマで自然にループさせ、編集用JSONと8倍の透過GIF、PNGを出力し、絵と動きを確認して。'
+  dialog('AI 連携','<p>ローカルのAIに PixelStudio フォルダを開かせ、次のように依頼します。作った作品は JSON をドロップして編集できます。</p>'+sizeFields+'<textarea id="ask"></textarea><button id="copyAsk" class="ai">依頼文をコピー</button><div class="row"><button id="pass">作品 JSON を保存</button><button id="receive">AI の JSON を開く</button></div><small>ファイルを直接共有して作業する場合は、フォルダで次のコマンドを実行し、表示されたURLを開きます。</small><code>node studio.cjs serve art.json</code><small>この画面から外部への送信はありません。AIとの会話はお使いのAIアプリで行います。</small>')
+  initSizes()
+  $('ask').value='風に揺れる花と蝶のドット絵を作って。8コマで自然にループさせ、編集用JSONと透過GIF、PNGを出力し、絵と動きを確認して。'
   bind('copyAsk',async()=>{
-    try{await navigator.clipboard.writeText($('ask').value);text('copyAsk','コピーしました')}
-    catch{$('ask').select();document.execCommand('copy')}
+    if(!form.reportValidity())return
+    const {w,h}=requestedSize()
+    const sizes=w?w+'×'+h+' px の1種類':'32×32、64×64、128×128 px の3種類'
+    const request='PixelStudio の AGENTS.md に従って、解像度は'+sizes+'で生成してください。'+$('ask').value
+    try{await navigator.clipboard.writeText(request);text('copyAsk','コピーしました')}
+    catch{const old=$('ask').value;$('ask').value=request;$('ask').select();document.execCommand('copy');$('ask').value=old}
   })
   bind('pass',jsonSave);bind('receive',()=>{modal.close();$('file').click()})
 }
@@ -608,7 +665,7 @@ function motion(){
     '<div class="row"><label class="grow">変化量 (px)<input type="number" id="amount" min="1" max="64" value="2" required></label>'+
     '<label class="grow">コマ数<input type="number" id="length" min="2" max="128" value="8" required></label>'+
     '<label class="grow">時間 (ms / コマ)<input type="number" id="duration" min="20" max="60000" value="120" required></label></div>'+
-    '<small>現在のコマをもとに、新しい作品を作ります。キャンバスからはみ出す部分は切り取られます。元の作品はそのまま残ります。</small>'+ok('作成して再生'),()=>{
+    '<small>選択中のサイズとコマから、1サイズの新しい作品を作ります。キャンバスからはみ出す部分は切り取られます。元の作品はそのまま残ります。</small>'+ok('作成して再生'),()=>{
       const b=P.animate(a,{effect:$('effect').value,frame:f,layer:$('target').selectedIndex?l:undefined,
         amount:+$('amount').value,frames:+$('length').value,ms:+$('duration').value})
       b.name+=' ・'+$('effect').selectedOptions[0].textContent
@@ -618,7 +675,7 @@ function motion(){
 }
 const actions={
   motion,
-  title:rename,new:()=>dimensions(true),addAsset:()=>dimensions(true),size:()=>dimensions(false),
+  title:rename,new:newArt,addAsset:newArt,size:sizeDialog,
   open:()=>$('file').click(),save:()=>{if(connected&&a===liveAsset)aiDialog();else jsonSave()},export:exportDialog,ai:aiDialog,
   undo:()=>undo(),redo:()=>undo(true),plus:()=>zoom(1),minus:()=>zoom(-1),fit,
   gridBtn:()=>{grid=!grid;if(grid&&z<4)zoom(4-z);render();drawTools()},
@@ -665,6 +722,13 @@ async function start(){
   let saved
   try{custom=await storage('studio/palettes')||[];saved=await storage(key)}catch{toast('自動保存データを取得できませんでした')}
   lib=saved?.lib?.length?saved.lib:samples()
+  // Upgrade only untouched bundled demos, never user projects or imports.
+  if(saved&&!saved.sizeVersion&&!connected&&lib.length>=3){
+    const demos=samples()
+    if(demos.length===3)demos.forEach((b,i)=>{
+      if(b.alternates&&JSON.stringify(lib[i])===JSON.stringify(P.single(b)))lib[i]=b
+    })
+  }
   if(connected){
     liveAsset=lib[saved?.liveIndex];dirty=!!saved?.dirty;revision=saved?.revision||''
     $('ai').classList.add('on')

@@ -8,12 +8,13 @@ const hash=s=>createHash('sha256').update(s).digest('hex')
 const etag=s=>'"'+hash(s)+'"'
 
 // Only a single, explicitly selected artwork file is served. No static directory.
-module.exports=function serve(file,port){
+module.exports=function serve(file,port,sizes){
   file=path.resolve(file)
   if(!file.endsWith('.json'))throw Error('連携ファイルは .json を指定してください')
+  if(sizes&&fs.existsSync(file))throw Error('既存の連携ファイルは --size なしで開いてください')
   if(!fs.existsSync(file)){
     fs.mkdirSync(path.dirname(file),{recursive:true})
-    fs.writeFileSync(file,JSON.stringify(P.create({name:path.basename(file,'.json')})),{flag:'wx'})
+    fs.writeFileSync(file,JSON.stringify(P.generate(size=>P.create({...size,name:path.basename(file,'.json')}),sizes)),{flag:'wx'})
   }
   if(!fs.lstatSync(file).isFile())throw Error('通常のJSONファイルを指定してください')
   P.read(JSON.parse(fs.readFileSync(file,'utf8')))

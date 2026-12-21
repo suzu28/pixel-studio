@@ -39,6 +39,15 @@ const PixelStudio = (() => {
           'コマ '+(i+1)+' / 層 '+(j+1)+' / 行 '+(y+1)+' の幅または色記号が不正です'))
       })
     })
+    if(a.alternates!==undefined){
+      check(Array.isArray(a.alternates)&&range(a.alternates.length,7),'別解像度のデータを確認してください')
+      const keys=new Set([sizeKey(a)])
+      for(const b of a.alternates){
+        check(b&&b.alternates===undefined&&!keys.has(sizeKey(b)),'解像度が重複または入れ子になっています')
+        keys.add(sizeKey(b))
+        validate(b)
+      }
+    }
     return a
   }
   function read(input) {
@@ -52,6 +61,7 @@ const PixelStudio = (() => {
     a.palette=palette(a.palette)
     if (a.variants) a.variants=a.variants.map(v=>({name:String(v.name),colors:palette(v.colors)}))
     a.paletteName=typeof a.paletteName==='string'?a.paletteName:'カスタム'
+    if(a.alternates)a.alternates=a.alternates.map(b=>({...read(b),name:a.name}))
     a.version=2
     return a
   }
@@ -62,7 +72,56 @@ const PixelStudio = (() => {
       layers:layers.map(name=>({name,visible:true})),
       frames:Array.from({length:frames},(_,i)=>({ms:Array.isArray(ms)?ms[i]:ms,rows:layers.map(()=>blank(w,h))}))})
   }
+  // A project carries one active drawing and a flat list of independent alternatives.
+  // Switching never samples pixels. The active drawing stays compatible with v2 JSON.
+  const defaults=[32,64,128]
+  const sizeKey=b=>b.w+'x'+b.h
+  function single({alternates,...drawing}){return drawing}
+  function drawings(a){return [single(a),...(a.alternates||[])].sort((b,c)=>b.w-c.w||b.h-c.h)}
+  function pick(a,w,h){
+    const all=drawings(a)
+    const active=all.find(b=>b.w===w&&b.h===h)
+    check(active,'この解像度は生成されていません')
+    if(all.length===1)return active
+    return {...active,name:a.name,alternates:all.filter(b=>b!==active)}
+  }
+  // Refine diagonal edges when generating larger editions from legacy pixel art.
+  function doublePixels(a){
+    dimensions(a.w*2,a.h*2,a.frames.length,a.layers.length)
+    for(const f of a.frames)f.rows=f.rows.map(rows=>rows.flatMap((row,y)=>{
+      let upper='',lower=''
+      for(let x=0;x<a.w;x++){
+        const e=row[x],u=rows[y-1]?.[x]??e,d=rows[y+1]?.[x]??e
+        const l=row[x-1]??e,r=row[x+1]??e
+        if(u!==d&&l!==r){
+          upper+=(l===u?l:e)+(u===r?r:e)
+          lower+=(l===d?l:e)+(d===r?r:e)
+        }else{upper+=e+e;lower+=e+e}
+      }
+      return [upper,lower]
+    }))
+    a.w*=2;a.h*=2
+  }
+  function generate(make,sizes=defaults.map(w=>({w,h:w}))){
+    check(Array.isArray(sizes)&&range(sizes.length,8),'解像度は1〜8種類です')
+    const all=sizes.map(({w,h})=>{
+      dimensions(w,h,1,1)
+      const b=read(make({w,h}))
+      check(!b.alternates,'生成関数は1サイズ分のデータを返してください')
+      // Backward-compatible, fixed-size drawing scripts always start from fresh data.
+      while(b.w*2<=w&&b.h*2<=h&&w%b.w===0&&h%b.h===0)doublePixels(b)
+      return b.w===w&&b.h===h?b:resize(b,w,h)
+    })
+    const active=all.find(b=>b.w===64&&b.h===64)||all[0]
+    if(all.length===1)return active
+    return validate({...active,alternates:all.filter(b=>b!==active)})
+  }
+  function project(options={}){
+    const sizes=options.w===undefined&&options.h===undefined?undefined:[{w:options.w??options.h,h:options.h??options.w}]
+    return generate(size=>create({...options,...size}),sizes)
+  }
   function resize(a,w,h,mode='scale') {
+    check(!a.alternates,'複数サイズの作品では生成済みの解像度を選択してください')
     dimensions(w,h,a.frames.length,a.layers.length)
     check(['scale','center','origin'].includes(mode),'サイズ変更の方式が不正です')
     const coord=(v,n,m)=>mode==='scale'?Math.floor((v+.5)*n/m):mode==='center'?v-Math.floor((m-n)/2):v
@@ -136,7 +195,7 @@ const PixelStudio = (() => {
     check(['float','jump','wave','breathe'].includes(effect),'動きの種類が不正です')
     check(range(amount,64)&&input.frames[frame]&&(layer===undefined||input.layers[layer]),'移動量、コマ、レイヤーを確認してください')
     dimensions(input.w,input.h,frames,input.layers.length)
-    const a=structuredClone(input),base=input.frames[frame].rows
+    const a=structuredClone(single(input)),base=input.frames[frame].rows
     let bottom=0,top=a.h-1
     base.forEach((r,j)=>{
       if(layer!==undefined&&j!==layer)return
@@ -233,6 +292,6 @@ const PixelStudio = (() => {
     chunks.forEach((b,i)=>out.set(b,i*buf.length))
     return out
   }
-  return {codes,presets,create,animate,validate,read,resize,recolor,dimensions,palette,pen,line,order,pixels,blank,gif}
+  return {codes,presets,create,project,generate,single,drawings,pick,sizeKey,animate,validate,read,resize,recolor,dimensions,palette,pen,line,order,pixels,blank,gif}
 })()
 if(typeof module!=='undefined')module.exports=PixelStudio

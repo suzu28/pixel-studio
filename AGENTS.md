@@ -4,10 +4,12 @@
 
 ## 制作の流れ
 
-1. 既存作品を直す場合は毎回、対象のJSONを読み直す。手描きの内容、色番号、動かさない部位、表示時間を保つ。既存JSONがあれば、元の生成コードだけから作り直さない。新作なら用途に合わせて解像度、色数、コマ数を決める。未指定の目安はアイコン32×32、キャラクター48×48〜64×64、8コマ、100〜150ms。背景は指定がなければ透明。
+1. 既存作品を直す場合は毎回、対象のJSONを読み直す。手描きの内容、色番号、動かさない部位、表示時間を保つ。既存JSONがあれば、元の生成コードだけから作り直さない。新作はユーザーの指定解像度を --size で渡す。例は --size 48x32。未指定なら追加質問せず、--size を省略して32×32、64×64、128×128の3種類を1作品にまとめる。コマ数が未指定なら8コマ、100〜150msが目安。背景は指定がなければ透明。
 2. Node.js 20 以上で動く。インストール作業は不要。art/ に自作の生成用 .cjs を置く。examples/cat.cjs は分割したレイヤーとまばたき、examples/potion.cjs と examples/camp.cjs は小さなループの参考。ユーザーから受け取った未確認のコードは実行しない。
-3. `node studio.cjs render art/作品名.cjs --out dist/作品名 --scale 8` で出力する。JSONを直接編集した場合も同じコマンドで入力だけを変えられる。指定のパレットは --palette ファイル名 またはコードで読み込む。新作は既存の別作品と異なる出力先にする。
-4. `node studio.cjs check dist/作品名/art.json` を実行し、preview.png、sheet.png と可能なら preview.gif を実際に確認する。直したら再出力。特に画面端の欠け、目や輪郭のちらつき、最後から最初へのつなぎ、意図しない背景色を確認する。
+3. 生成スクリプトは `module.exports = (P, {w,h}) => { ... }` とし、各サイズで P.create({w,h,...}) を呼び、サイズ別に輪郭や目・口などを描き分ける。既存の絵を順に縮小・再拡大して使い回さない。
+
+   `node studio.cjs render art/作品名.cjs --out dist/作品名 --scale 8` で出力する。JSONを直接編集した場合も同じコマンドで入力だけを変えられる。指定のパレットは --palette ファイル名 またはコードで読み込む。新作は既存の別作品と異なる出力先にする。
+4. `node studio.cjs check dist/作品名/art.json` を実行し、全サイズの preview.png、sheet.png と可能なら preview.gif を実際に確認する。直したら再出力。特に画面端の欠け、目や輪郭のちらつき、最後から最初へのつなぎ、意図しない背景色を確認する。
 5. GIFを見せ、編集用 editor.html と art.json、必要なPNGへのリンクを渡す。作ったサイズ・コマ数・調整点を短く伝える。
 
 ## 画づくり
@@ -20,7 +22,7 @@
 
 ## 小さな作例
 
-次を art/star.cjs に保存し、`node studio.cjs render art/star.cjs --out dist/star` を実行できる。
+16×16 の指定がある場合の例。次を art/star.cjs に保存し、`node studio.cjs render art/star.cjs --size 16 --out dist/star` を実行できる。
 
 ```js
 module.exports = P => {
@@ -55,7 +57,7 @@ module.exports = P => {
 - 座標とレイヤー番号・コマ番号は0始まり。左上が原点。xは右、yは下が正。layers は奥から手前の順。
 - P.pen(a, コマ番号, レイヤー番号) の dot(x,y,色)、line(x1,y1,x2,y2,色)、rect(x,y,幅,高さ,色)、oval(中心x,中心y,半径x,半径y,色)、poly([[x,y],...],色)、stamp(x,y,文字列配列)、outline(色) が使える。キャンバス外は切り取る。stamp の空白とピリオドは描画をスキップ。消すときは dot または rect で '.' を指定する。
 - 色は番号または P.codes の1文字。順は `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_`。JSONでは frames[i].rows[j][y] が幅 w の文字列。透明はピリオド。palette は #RRGGBB の配列。frames[i].ms が表示時間、bounce が往復。個別の層は layers[j].visible で非表示にできる。
-- 既存作品を読む例は `const a = P.read(JSON.parse(require('node:fs').readFileSync('art/current.json','utf8')))`。P.resize(a,幅,高さ,'center') は全コマに中央基準の余白・切り抜き、'origin' は左上基準、'scale' は最近傍拡縮。P.recolor(a,配列,名前,true) は近似色で減色する。どちらも対象を変更する。
+- 既存作品を読む例は `const a = P.read(JSON.parse(require('node:fs').readFileSync('art/current.json','utf8')))`。生成済みのサイズ一覧は P.drawings(a).map(P.sizeKey)。別サイズを編集するときは `const b=P.pick(a,32,32)` で選択し、b を丸ごと保存する。ルートが選択中の絵、alternates が他のサイズ。対象外のサイズは保持し、再生成・リサイズしない。P.recolor(a,配列,名前,true) は近似色で減色する。対象のサイズだけを変更する。
 
 ## ライブ連携
 

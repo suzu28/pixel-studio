@@ -79,3 +79,50 @@ test('CLIで空の作品から6種類のファイルを作成する',t=>{
   const a=P.read(JSON.parse(fs.readFileSync(path.join(dir,'out/art.json'))))
   assert.deepEqual([a.w,a.h,a.frames.length],[48,23,8])
 })
+
+test('未指定の3サイズは独立し、切り替えても画素やコマを失わない',()=>{
+  const seen=[]
+  const a=P.generate(({w,h})=>{
+    seen.push(w)
+    const b=P.create({w,h,frames:2})
+    P.pen(b,1).dot(w-1,h-1,w/32)
+    return b
+  })
+  assert.deepEqual(seen,[32,64,128])
+  const old=structuredClone(a.frames)
+  const small=P.pick(a,32,32)
+  P.pen(small).rect(0,0,32,32,3)
+  const large=P.pick(small,128,128)
+  large.frames.pop()
+  const b=P.read(JSON.parse(JSON.stringify(P.pick(large,64,64))))
+  assert.deepEqual(b.frames,old)
+  assert.equal(P.pick(b,32,32).frames[0].rows[0][0],'3'.repeat(32))
+  assert.equal(P.pick(b,128,128).frames.length,1)
+  assert.throws(()=>P.pick(b,48,48))
+  assert.throws(()=>P.read({...b,alternates:[P.single(b)]}))
+  assert.throws(()=>P.read({...b,alternates:[a]}))
+  assert.equal(P.animate(b).alternates,undefined)
+})
+test('単一サイズの作品はそのサイズに固定する',()=>{
+  const b=P.project({w:41,h:22})
+  assert.equal(b.alternates,undefined)
+  assert.throws(()=>P.pick(b,64,64))
+  assert.deepEqual(P.drawings(P.project()).map(P.sizeKey),['32x32','64x64','128x128'])
+  assert.deepEqual(P.drawings(P.read(P.create({w:20,h:18}))).map(P.sizeKey),['20x18'])
+})
+test('CLIは指定時にその解像度だけを生成し、既存JSONにない解像度は拒否する',t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pixelstudio-'))
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const run=(...args)=>execFileSync(process.execPath,[path.join(__dirname,'../studio.cjs'),...args],{cwd:dir,stdio:'pipe'})
+  run('new','demo.json')
+  run('render','demo.json','--out','multi')
+  for(const n of [32,64,128]){
+    const png=fs.readFileSync(path.join(dir,'multi',n+'x'+n,'still.png'))
+    assert.equal(png.readUInt32BE(16),n)
+  }
+  assert.throws(()=>run('render','demo.json','--size','48'))
+  const input=path.join(__dirname,'../examples/cat.cjs')
+  run('render',input,'--size','48x36','--out','solo')
+  const solo=JSON.parse(fs.readFileSync(path.join(dir,'solo/art.json')))
+  assert.deepEqual(P.drawings(solo).map(P.sizeKey),['48x36'])
+})
