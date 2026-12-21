@@ -46,7 +46,7 @@ header button{height:35px;padding:0 13px}
 #status svg{width:15px}
 main{display:grid;grid-template-columns:clamp(205px,16.7vw,242px) 1fr clamp(258px,20.5vw,310px);min-height:0}
 aside{overflow:auto;scrollbar-width:thin}
-.left{border-right:1px solid var(--edge);display:flex;flex-direction:column}
+.left{border-right:1px solid var(--edge);display:flex;flex-direction:column;container:toolbox / inline-size}
 .right{border-left:1px solid var(--edge)}
 section{padding:var(--pad);border-bottom:1px solid var(--edge)}
 section:last-child{border:0}
@@ -54,10 +54,17 @@ h2{font-size:13px;font-weight:650;letter-spacing:.04em;margin:0}
 .heading{margin:-4px -5px 10px 0;gap:2px}
 .heading button.plain{padding:0 5px;height:26px}
 .heading svg{width:16px}
-#tools{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:16px 0 20px}
-#tools button{padding:0 2px;gap:7px;justify-content:flex-start;padding-left:10px;height:40px;font-size:12px;border-color:transparent;border-radius:7px}
+#tools{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:16px -6px 20px}
+#tools button{padding:4px 6px;gap:5px;justify-content:flex-start;height:auto;min-height:40px;font-size:12px;line-height:1.3;white-space:normal;border-color:transparent}
 #tools button.on{background:var(--lime);color:#192018;font-weight:650}
-#tools svg{width:18px;height:18px}
+#tools svg{width:16px;height:16px}
+/* 「塗りつぶし」が収まる幅を確保し、10個のツールを2列または5列に並べる。 */
+@container toolbox (min-width:380px){
+  #tools{grid-template-columns:repeat(5,1fr)}
+}
+@container toolbox (width < 221px) or (width >= 380px){
+  #tools button{flex-direction:column;justify-content:center;gap:3px;padding:6px 3px}
+}
 .brushlabel{font-size:12px;color:#c4c6d0}
 output{font:12px monospace;color:var(--lime)}
 input[type=range]{width:100%;padding:0;margin:8px 0 0;height:14px;accent-color:var(--lime);cursor:pointer}
@@ -134,7 +141,7 @@ form{display:grid;gap:15px;margin-top:18px}
 form label{display:grid;gap:6px;color:#c7c9d5;font-size:12px}
 form input,form select{font-size:14px;color:white;background:#1b1c23;height:37px}
 form p{margin:0;line-height:1.75;color:#c6c7d4;overflow-wrap:anywhere}
-form button{height:36px}
+form button{height:auto;min-height:36px;padding-block:6px;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
 form textarea,code{display:block;width:100%;font:12px/1.7 ui-monospace,monospace;color:#e3deff;background:#191a21;border-radius:7px;border:1px solid var(--edge);padding:10px;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
 form textarea{height:110px;resize:vertical}
 form .row{flex-wrap:wrap}
@@ -148,8 +155,8 @@ form .end button{flex:none}
   .heading{margin-bottom:7px}
   .layer{padding-block:2px}
   .layer canvas{height:28px}
-  #tools{gap:6px;margin:12px 0 16px}
-  #tools button{height:36px}
+  #tools{margin-block:12px 16px}
+  #tools button{min-height:36px}
   #screen{height:clamp(100px,17vh,140px)}
   .timeline{padding-block:9px}
   #frames button{height:70px;width:63px}
@@ -161,7 +168,6 @@ form .end button{flex:none}
   header button{padding:0 9px}
   #status{display:none}
   main{grid-template-columns:190px 1fr 234px}
-  #tools button{padding-left:6px;gap:5px}
   .bar,.timeline{padding-inline:8px}
   .timeline>.row,.bar{gap:2px}
   .divider{margin:0 2px}
@@ -178,7 +184,6 @@ form .end button{flex:none}
   main{grid-template-columns:1fr 230px}
   article{height:75vh;min-height:520px;grid-column:1/-1;grid-row:1}
   .left,.right{overflow:visible}
-  #tools{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}
   footer{height:30px}
 }
 @media(max-width:500px){
@@ -193,8 +198,7 @@ form .end button{flex:none}
   .bar button.plain,.timeline button.plain{padding:0 4px}
   .timeline .divider,.bar .divider,#details{display:none}
   .library,.help{display:none}
-  #tools{margin:5px 0}
-  #tools button{height:32px}
+  #tools{margin-block:6px}
   .preview{display:none}
   #colors button{height:32px}
 }
@@ -222,6 +226,13 @@ form .end button{flex:none}
   .timeline button.plain{padding:0 2px}
   .timeline .grow{display:none}
   .timeline>.row:first-child{justify-content:space-between}
+}
+@media(max-width:370px){
+  #size svg:first-child{display:none}
+  .bar button.plain{padding-inline:1px}
+  .bar{padding-inline:3px;gap:0}
+  #size{gap:2px;font-size:11px}
+  #zoom{min-width:40px;font-size:11px}
 }
 #size:disabled{opacity:1;pointer-events:auto;cursor:default;background:none}
 #choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:9px}
