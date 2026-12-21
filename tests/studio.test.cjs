@@ -11,6 +11,7 @@ const png=require('../src/png.cjs')
 
 test('配布するHTMLとソースが一致する',()=>{
   assert.equal(fs.readFileSync(path.join(__dirname,'../PixelStudio.html'),'utf8'),build())
+  assert.equal(fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8'),build())
   const b=P.create({name:'</script><script>alert(1)</script>'})
   assert.ok(!build(b).includes(b.name))
 })

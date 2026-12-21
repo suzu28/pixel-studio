@@ -1,12 +1,16 @@
 # Pixel Studio
 
+**[ブラウザで今すぐ使う](https://suzu28.github.io/pixel-studio/)**　｜　[ZIPをダウンロード](https://github.com/suzu28/pixel-studio/archive/refs/heads/main.zip)　｜　[MIT License](LICENSE)
+
 ブラウザで描き、ローカルのAIと同じ作品を編集できるドット絵・GIFエディタです。手描きには HTML ひとつ、AIからの操作には Node.js 20 以上を使います。追加パッケージやAPIキーは不要です。
 
 ![Pixel Studioの画面](docs/studio.png)
 
 ## まず触ってみる
 
-ダウンロードしたフォルダの **PixelStudio.html** をダブルクリックします。ネット接続は不要です。3つの作例はどれも編集できます。
+[オンライン版](https://suzu28.github.io/pixel-studio/)では、インストールせずに描画・アニメーション制作・書き出しができます。作品とパレットはブラウザ内に保存され、エディタからサーバーへ送信されません。ローカル版と作品をやり取りするときは、JSONで保存して開いてください。
+
+オフラインで使うときは、ダウンロードしたフォルダの **PixelStudio.html** をダブルクリックします。ネット接続は不要です。3つの作例はどれも編集できます。
 
 | [宇宙ねこ](examples/cat.cjs) | [星のポーション](examples/potion.cjs) | [小さなたき火](examples/camp.cjs) |
 |:--:|:--:|:--:|
@@ -84,5 +88,9 @@ render は出力フォルダに art.json、editor.html、preview.gif、preview.p
 - 各コマ20〜60,000ms。GIFは10ms単位に丸め、往復の両端を重ねず無限ループ。拡大は最近傍。GIF全体が1億画素を超える場合は倍率を下げてください。
 - ブラウザのPNGは幅16,384px・面積16,777,216pxまでです。シートが長い場合はCLIを使ってください。
 - src/core.cjs は描画・検証・GIF、src/studio.html、src/style.css、src/ui.js は画面、src/server.cjs はローカル連携、src/png.cjs はCLI用PNGです。
-- ソース変更後は `node build.cjs` で配布用HTMLを更新し、`node --test tests/*.test.cjs` で検証します。生成物のPixelStudio.htmlだけを直接編集すると再ビルド時に失われます。
+- ソース変更後は `node build.cjs` で配布用の PixelStudio.html と GitHub Pages 用の docs/index.html を更新し、`node --test tests/*.test.cjs` で検証します。生成物のPixelStudio.htmlだけを直接編集すると再ビルド時に失われます。
 - art/ と dist/ はGit管理外です。共有する作品は自分で確認してから別フォルダに置いてください。
+
+## ライセンス
+
+[MIT License](LICENSE) © 2026 suzu28

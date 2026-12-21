@@ -65,4 +65,4 @@ module.exports = P => {
 
 ## エディタ自体の修正を依頼されたとき
 
-src/ と examples/ を編集し、`node build.cjs`、`node --test tests/*.test.cjs` を実行する。配布用HTMLも更新する。新たな外部通信や依存関係を不用意に加えない。
+src/ と examples/ を編集し、`node build.cjs`、`node --test tests/*.test.cjs` を実行する。配布用の PixelStudio.html と公開用の docs/index.html を両方更新する。新たな外部通信や依存関係を不用意に加えない。

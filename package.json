@@ -2,6 +2,8 @@
   "name": "pixel-studio-local",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
+  "homepage": "https://suzu28.github.io/pixel-studio/",
   "description": "手描きとローカルAIで使えるドット絵・GIFエディタ",
   "main": "src/core.cjs",
   "engines": {"node": ">=20"},

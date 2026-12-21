@@ -10,5 +10,10 @@ function build(art){
     .replace('/*UI*/',()=>read('ui.js'))
     .replace('/*STORAGE_ID*/',art?require('node:crypto').createHash('sha256').update(JSON.stringify(art)).digest('hex'):'/*STORAGE_ID*/')
 }
-if(require.main===module)fs.writeFileSync(path.join(__dirname,'PixelStudio.html'),build())
+if(require.main===module){
+  const html=build()
+  for(const file of ['PixelStudio.html','docs/index.html']){
+    fs.writeFileSync(path.join(__dirname,file),html)
+  }
+}
 module.exports=build
