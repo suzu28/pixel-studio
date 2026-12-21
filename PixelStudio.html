@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Studio</title>
+<style>
+:root{
+  color-scheme:dark;
+  --base:#16171d;--panel:#202127;--edge:#35363e;--muted:#a3a6b6;--text:#ededf3;
+  --lime:#c0f775;--purple:#c4afff;--tint:#333d30;--control:#2c2d35;--pad:17px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--base);color:var(--text);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI",sans-serif}
+body{height:100dvh;min-height:610px;display:grid;grid-template-rows:64px 1fr 29px;overflow:hidden}
+button,select,input{font:inherit;color:inherit;background:var(--control);border:1px solid #40414b;border-radius:7px;padding:0 10px;height:33px}
+button,select{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-weight:500;transition:background .12s}
+button:hover,select:hover{background:#393b45}
+button:disabled{opacity:.34;pointer-events:none}
+button.plain{background:none;border-color:transparent;padding:0 6px;color:#c5c7d2;height:29px}
+button.plain:hover{color:white;background:#ffffff0f}
+button.on,button.on:hover{color:var(--lime);background:var(--tint);border-color:#738f50}
+button.primary{color:#1a2316;background:var(--lime);border-color:transparent;font-weight:700}
+button.primary:hover{background:#d5ffa3}
+button.ai{background:#342e48;color:#d1bfff;border-color:#584b77}
+button.ai:hover{background:#46395f}
+button.danger{color:#ff939e}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--purple)}
+svg{display:block;flex:none}
+.row{display:flex;align-items:center;gap:7px}
+.grow{flex:1}
+.divider{width:1px;height:19px;background:var(--edge);margin:0 6px;flex:none}
+.muted,small{color:var(--muted);font-size:12px}
+.mono,.time input{font:12px ui-monospace,SFMono-Regular,Consolas,monospace}
+header,aside,section,footer,.bar{background:var(--panel)}
+header{border-bottom:1px solid var(--edge);padding:0 21px}
+header .divider{margin:0 10px;height:23px}
+header button{height:35px;padding:0 13px}
+.brand{font:bold 20px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:-.7px;gap:11px;white-space:nowrap}
+.brand svg{color:var(--lime)}
+#title{font-size:14px;font-weight:600;color:white;max-width:24vw}
+#title span,.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title svg{width:14px;color:var(--muted)}
+#status{font-size:11px;gap:4px}
+#status svg{width:15px}
+main{display:grid;grid-template-columns:clamp(205px,16.7vw,242px) 1fr clamp(258px,20.5vw,310px);min-height:0}
+aside{overflow:auto;scrollbar-width:thin}
+.left{border-right:1px solid var(--edge);display:flex;flex-direction:column}
+.right{border-left:1px solid var(--edge)}
+section{padding:var(--pad);border-bottom:1px solid var(--edge)}
+section:last-child{border:0}
+h2{font-size:13px;font-weight:650;letter-spacing:.04em;margin:0}
+.heading{margin:-4px -5px 10px 0;gap:2px}
+.heading button.plain{padding:0 5px;height:26px}
+.heading svg{width:16px}
+#tools{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:16px 0 20px}
+#tools button{padding:0 2px;gap:7px;justify-content:flex-start;padding-left:10px;height:40px;font-size:12px;border-color:transparent;border-radius:7px}
+#tools button.on{background:var(--lime);color:#192018;font-weight:650}
+#tools svg{width:18px;height:18px}
+.brushlabel{font-size:12px;color:#c4c6d0}
+output{font:12px monospace;color:var(--lime)}
+input[type=range]{width:100%;padding:0;margin:8px 0 0;height:14px;accent-color:var(--lime);cursor:pointer}
+.library{flex:1;border-bottom:0;padding-bottom:8px}
+.count{margin-left:6px;background:#34353e;padding:1px 6px;border-radius:5px;font:11px/1.4 monospace;color:#c2c5d1}
+#assets{margin:0 -6px;display:grid;gap:6px}
+.asset,.layer{padding:6px;cursor:pointer;border-radius:8px;border:1px solid transparent;gap:9px}
+.asset:hover,.layer:hover{background:#ffffff08}
+.asset.on,.layer.on{background:#333c30;border-color:#627948}
+.asset .clip{font-size:12px;font-weight:550}
+.asset small{display:block;margin-top:3px;font-size:10.5px}
+.asset canvas{width:46px;height:46px;object-fit:contain;flex:none;border-radius:5px;background:#191a21;padding:2px}
+.asset button.plain{padding:0 2px}
+.help{padding:10px;border-top:1px solid var(--edge)}
+.help button.plain{color:var(--muted);font-size:12px}
+article{display:grid;grid-template-rows:49px 1fr auto;min-height:0}
+.bar,.timeline{padding:0 15px;gap:4px}
+.bar{border-bottom:1px solid var(--edge);background:#1d1e25}
+.bar button,.timeline button{font-size:12px}
+#size{font-family:ui-monospace,monospace}
+#zoom{min-width:48px;text-align:center}
+#view{display:flex;padding:24px;overflow:auto;background-color:#14151a;background-image:radial-gradient(#2a2b32 .8px, transparent 1px);background-size:16px 16px;background-position:center}
+#board{margin:auto;position:relative;flex:none;box-shadow:0 0 0 1px #484950,0 10px 32px #0004}
+.checker{background:repeating-conic-gradient(#30313b 0 25%,#363741 0 50%) 0 0/24px 24px}
+canvas{display:block;image-rendering:pixelated}
+#paint{touch-action:none;cursor:crosshair}
+#grid,#cursor{position:absolute;pointer-events:none;inset:0}
+#cursor{display:none;border:1px solid white;box-shadow:0 0 0 1px black}
+.timeline{padding:12px 17px 14px;border-top:1px solid var(--edge)}
+.timeline>.row{gap:5px}
+#play{width:32px;height:32px;border-radius:50%}
+#position{margin-left:4px}
+.time{padding:0 8px 0 0;gap:1px;background:var(--control);border-radius:6px;font-size:11px;color:var(--muted)}
+.time input{appearance:textfield;text-align:right;width:54px;padding:0 6px;color:white;border:none;background:none;height:29px}
+input::-webkit-inner-spin-button{appearance:none}
+#loop,#mode{height:29px;font-size:12px;padding:0 4px;border-color:transparent}
+#frames{overflow:auto;scrollbar-width:thin;padding:11px 0 2px;gap:8px}
+#frames button{position:relative;width:clamp(60px,5.35vw,86px);height:clamp(68px,6vw,91px);padding:2px;flex:none;border-radius:7px;display:flex;flex-direction:column;gap:0;background:#292a32;font:11px/15px ui-monospace,monospace;color:#b8bac9}
+#frames button:hover{border-color:#898a98}
+#frames button.on{border:2px solid var(--lime);background:var(--tint);color:var(--lime)}
+#frames canvas{width:100%;height:calc(100% - 15px);object-fit:contain}
+#frames button:last-child{border:1px dashed #5a5c6b;background:transparent}
+#frames button:last-child:hover{background:#ffffff08}
+#screen{height:clamp(128px,20vh,212px);display:grid;place-items:center;overflow:hidden;border-radius:7px;background-size:18px 18px}
+.preview .heading{gap:8px}
+#palette{width:100%;height:31px;font-size:12px}
+#colors{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:12px 0}
+#colors button{padding:0;border:0;height:clamp(19px,2.7vh,30px);border-radius:5px}
+#colors button:hover{outline:1px solid white}
+#colors button.on{outline:2px solid white;outline-offset:1px;box-shadow:inset 0 0 0 1px #2226}
+input[type=color]{cursor:pointer;padding:0;width:29px;height:29px;overflow:hidden;border:0}
+input::-webkit-color-swatch-wrapper{padding:0}
+input::-webkit-color-swatch{border:0}
+#hex{width:87px;height:29px;padding:0 8px;text-transform:uppercase}
+#addColor{font-size:12px;gap:4px}
+#layers{margin:0 -6px}
+.layer{font-size:12px;padding:4px 7px;gap:7px;margin-top:3px}
+.layer button.plain{padding:0 2px}
+.layer canvas{width:32px;height:32px;object-fit:contain;border-radius:4px;background-size:12px 12px}
+.layer svg{width:16px}
+.layer .edit{visibility:hidden}
+.layer:hover .edit,.edit:focus-visible{visibility:visible}
+footer{border-top:1px solid var(--edge);font-size:11px;color:var(--muted);padding:0 17px}
+footer .divider{height:12px}
+.led{background:var(--lime);width:6px;height:6px;border-radius:50%}
+#xy{min-width:98px;font-size:11px}
+dialog{background:#24252e;color:var(--text);border-radius:14px;border:1px solid #454654;width:min(430px,92vw);padding:21px;box-shadow:0 18px 64px #0007}
+dialog::backdrop{background:#090a10ad;backdrop-filter:blur(3px)}
+h1{margin:0;font-size:18px}
+form{display:grid;gap:15px;margin-top:18px}
+form label{display:grid;gap:6px;color:#c7c9d5;font-size:12px}
+form input,form select{font-size:14px;color:white;background:#1b1c23;height:37px}
+form p{margin:0;line-height:1.75;color:#c6c7d4;overflow-wrap:anywhere}
+form button{height:36px}
+form textarea,code{display:block;width:100%;font:12px/1.7 ui-monospace,monospace;color:#e3deff;background:#191a21;border-radius:7px;border:1px solid var(--edge);padding:10px;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
+form textarea{height:110px;resize:vertical}
+form .row{flex-wrap:wrap}
+form .row button{flex:1}
+form .end{justify-content:flex-end;margin-top:3px}
+form .end button{flex:none}
+#toast{position:fixed;bottom:45px;left:50%;transform:translateX(-50%);background:#383949;box-shadow:0 6px 24px #0006;padding:10px 18px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:10}
+@media(max-height:840px){
+  :root{--pad:14px}
+  body{grid-template-rows:56px 1fr 26px}
+  .heading{margin-bottom:7px}
+  .layer{padding-block:2px}
+  .layer canvas{height:28px}
+  #tools{gap:6px;margin:12px 0 16px}
+  #tools button{height:36px}
+  #screen{height:clamp(100px,17vh,140px)}
+  .timeline{padding-block:9px}
+  #frames button{height:70px;width:63px}
+  #colors{margin:10px 0}
+}
+@media(max-width:1120px){
+  :root{--pad:12px}
+  header{padding:0 13px}
+  header button{padding:0 9px}
+  #status{display:none}
+  main{grid-template-columns:190px 1fr 234px}
+  #tools button{padding-left:6px;gap:5px}
+  .bar,.timeline{padding-inline:8px}
+  .timeline>.row,.bar{gap:2px}
+  .divider{margin:0 2px}
+  #frames button{width:55px;height:64px}
+  #frames{gap:5px}
+  #onion,#gridBtn{font-size:0;gap:0}
+  .asset{gap:6px}
+  .asset canvas{width:38px;height:38px}
+}
+@media(max-width:870px){
+  body{display:block;overflow:auto}
+  header{min-height:60px;flex-wrap:wrap;padding:10px}
+  header .divider,header .grow{display:none}
+  main{grid-template-columns:1fr 230px}
+  article{height:75vh;min-height:520px;grid-column:1/-1;grid-row:1}
+  .left,.right{overflow:visible}
+  #tools{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}
+  footer{height:30px}
+}
+@media(max-width:500px){
+  .brand{width:50%;font-size:18px}
+  #title{max-width:40vw}
+  header button{font-size:11px;padding:0 6px;gap:3px}
+  header button svg{display:none}
+  main{display:block}
+  main{display:flex;flex-direction:column}
+  article{order:-1;min-height:435px;height:61vh}
+  .timeline>.row{flex-wrap:wrap}
+  .bar button.plain,.timeline button.plain{padding:0 4px}
+  .timeline .divider,.bar .divider,#details{display:none}
+  .library,.help{display:none}
+  #tools{margin:5px 0}
+  #tools button{height:32px}
+  .preview{display:none}
+  #colors button{height:32px}
+}
+#motion{color:var(--purple)}
+@media(max-width:1250px){#motion{font-size:0;gap:0}}
+@media(max-width:960px){.timeline>.row{flex-wrap:wrap}}
+@media(max-width:500px){
+  .library,.preview{display:block}
+  .library{order:2}
+  #assets{display:flex;overflow-x:auto}
+  .asset{flex:none;min-width:160px}
+  .right{display:flex;flex-direction:column}
+  .preview{order:2}
+}
+#frames{flex-wrap:nowrap}
+@media(max-width:500px){
+  header{display:grid!important;grid-template-columns:repeat(5,1fr);gap:5px}
+  .brand{grid-column:1/4;width:auto}
+  #title{grid-column:4/6;justify-self:end}
+  #view{padding:12px}
+  #position{min-width:36px;font-size:10px}
+  .time input{width:42px}
+  #loop{width:63px;font-size:11px}
+  .timeline>.row{gap:1px}
+  .timeline button.plain{padding:0 2px}
+  .timeline .grow{display:none}
+  .timeline>.row:first-child{justify-content:space-between}
+}
+
+</style>
+</head>
+<body>
+<header class="row">
+  <div class="brand row"><svg viewBox="0 0 15 13" width="34" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h2v2H2zm9 0h2v2h-2zM4 2h7v1h2v2h2v5h-2V8h-1v3h-2V9H5v2H3V8H2v2H0V5h2V3h2zm0 3v2h2V5zm5 0v2h2V5zM1 11h2v2H1zm11 0h2v2h-2z" fill-rule="evenodd"/></svg>Pixel Studio</div>
+  <i class="divider"></i>
+  <button id="title" class="plain" data-i="edit" title="作品名を変更"></button>
+  <span class="muted row" id="status"></span>
+  <span class="grow"></span>
+  <button data-i="plus" id="new">新規</button>
+  <button data-i="folder" id="open">開く</button>
+  <button data-i="save" id="save">保存</button>
+  <input type="file" hidden accept=".json" id="file">
+  <i class="divider"></i>
+  <button class="ai" data-i="spark" id="ai">AI 連携</button>
+  <button class="primary" data-i="export" id="export">書き出し</button>
+</header>
+<main>
+  <aside class="left">
+    <section>
+      <h2>描画ツール</h2>
+      <div id="tools"></div>
+      <div class="row brushlabel"><span>ブラシサイズ</span><span class="grow"></span><output id="brushValue"></output></div>
+      <input type="range" id="brush" min="1" max="12" value="1" aria-label="ブラシサイズ">
+    </section>
+    <section class="library">
+      <div class="row heading"><h2>ライブラリ</h2><span class="count" id="count"></span><span class="grow"></span><button class="plain" data-i="plus" id="addAsset" title="作品を新規作成"></button></div>
+      <div id="assets"></div>
+    </section>
+    <div class="help"><button class="plain" id="keys" data-i="keyboard">ショートカット</button></div>
+  </aside>
+  <article>
+    <div class="bar row">
+      <button class="plain" id="undo" data-i="undo" title="元に戻す (⌘/Ctrl Z)"></button>
+      <button class="plain" id="redo" data-i="redo" title="やり直す (⇧ ⌘/Ctrl Z)"></button>
+      <i class="divider"></i>
+      <button class="plain mono" id="size" title="キャンバスサイズを変更"></button>
+      <span class="grow"></span>
+      <button class="plain" data-i="grid" id="gridBtn" title="グリッド (G)">グリッド</button>
+      <i class="divider"></i>
+      <button class="plain" data-i="minus" id="minus" title="縮小"></button>
+      <span id="zoom" class="mono"></span>
+      <button class="plain" data-i="plus" id="plus" title="拡大"></button>
+      <button class="plain" id="fit" data-i="fit" title="全体を表示 (F)"></button>
+    </div>
+    <div id="view">
+      <div id="board" class="checker"><canvas id="paint"></canvas><div id="grid"></div><div id="cursor"></div></div>
+    </div>
+    <section class="timeline">
+      <div class="row">
+        <button class="plain" id="prev" data-i="prev" title="前のコマ (←)"></button>
+        <button class="primary" id="play" data-i="play" title="再生・停止 (Space)"></button>
+        <button class="plain" id="next" data-i="next" title="次のコマ (→)"></button>
+        <span class="mono" id="position"></span>
+        <i class="divider"></i>
+        <label class="time row" title="選択したコマの表示時間"><input type="number" min="20" max="60000" id="ms">ms</label>
+        <select id="loop" aria-label="再生方法"><option>ループ</option><option>往復</option></select>
+        <span class="grow"></span>
+        <button class="plain" id="motion" data-i="spark" title="現在のコマから動きを作る">動きをつける</button>
+        <button class="plain" data-i="ghost" id="onion" title="前のコマを薄く表示">残像</button>
+        <i class="divider"></i>
+        <button data-i="copy" class="plain" id="copyFrame" title="コマを複製"></button>
+        <button data-i="trash" class="plain" id="delFrame" title="コマを削除"></button>
+      </div>
+      <div id="frames" class="row"></div>
+    </section>
+  </article>
+  <aside class="right">
+    <section class="preview">
+      <div class="heading row"><h2>プレビュー</h2><span class="grow"></span>
+        <button class="plain" id="previewToggle" title="プレビュー再生・停止"></button>
+        <select id="mode" aria-label="プレビュー倍率"><option>自動</option><option>等倍</option><option>3 × 3</option></select>
+      </div>
+      <div id="screen" class="checker"><canvas id="mini"></canvas></div>
+    </section>
+    <section>
+      <div class="heading row"><h2>カラーパレット</h2><span class="grow"></span><button class="plain" id="palSave" data-i="bookmark" title="パレットを登録"></button><button class="plain" data-i="more" id="palMenu" title="パレット管理・読み書き"></button></div>
+      <select id="palette" aria-label="パレットを切り替え"></select>
+      <div id="colors"></div>
+      <div class="row ink">
+        <input type="color" id="color" title="選択色を変更">
+        <input id="hex" class="mono" maxlength="7" aria-label="選択色のHEX値">
+        <span class="grow"></span>
+        <button data-i="plus" class="plain" id="addColor" title="色を追加">色を追加</button>
+      </div>
+    </section>
+    <section>
+      <div class="row heading"><h2>レイヤー</h2><span class="grow"></span>
+        <button class="plain" data-i="up" id="up" title="上へ"></button>
+        <button class="plain" data-i="down" id="down" title="下へ"></button>
+        <button class="plain" data-i="trash" id="delLayer" title="レイヤーを削除"></button>
+        <button class="plain" data-i="plus" id="addLayer" title="レイヤーを追加"></button>
+      </div>
+      <div id="layers"></div>
+    </section>
+  </aside>
+</main>
+<footer class="row"><span id="xy" class="mono"></span><i class="divider"></i><span id="active"></span><span class="grow"></span><span id="details"></span><i class="divider"></i><span class="row"><b class="led"></b><span id="local">ローカル</span></span></footer>
+<dialog id="modal"><div class="row"><h1 id="heading" class="grow"></h1><button class="plain" data-i="close" id="close" title="閉じる"></button></div><form id="form"></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict'
+// Shared indexed artwork model. The first layer is the back of the image.
+const PixelStudio = (() => {
+  const codes = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'
+  const hex = /^#[a-f\d]{6}$/i
+  const colors = str => str.split(' ').map(v => '#' + v)
+  const presets = {
+    'Cosmic Candy': colors('19152f 39305c 655689 9f96cc d5d2f2 fff4de ffffff ffd5b5 873655 cb4865 ff7283 ffa6a0 ad512b f28636 ffbd47 ffe989 372478 5933ac 8650ea b184ff e7baff d755cd ff94db ffd2ef 16386b 2854ae 318bea 69d1ff 126474 16b5b2 54efcd b7fff0'),
+    'Forest Walk': colors('131d28 293649 464e53 827770 beb099 f2e6c8 fffff0 ffe1ba 762d35 b5413b f36348 ff9765 a75c38 e89637 fac954 ffff9f 17383d 205447 357547 639841 a8c938 dbe855 e9ff9e f3ffd6 113750 1c5a77 2787a3 6cc5b8 358967 7fc470 a0e8a7 c4f5cd'),
+    'Berry Soda': colors('240d35 4b2756 785889 b39fdb f4d6ff fff3e8 ffffff ffcfc8 8c1249 c22566 f74a83 ff9ab9 aa3656 e85b75 ff9583 ffd69a 451e64 752c91 ab48b5 dd70de fdadff d33b98 ff80ca ffc7e8 24235b 474caa 827df6 93deff 11678b 299bc0 68e7ed e1ffff'),
+    'Pocket 4': colors('182f31 426b52 92ba68 e1f6a4'),
+    'Mono 8': colors('11111b 31313e 575767 7b7b88 9f9fac c6c6cf eaeaf0 ffffff')
+  }
+  function check(ok, error) { if (!ok) throw Error(error) }
+  function range(x, max, min=1) { return Number.isInteger(x) && x>=min && x<=max }
+  function palette(p) {
+    check(Array.isArray(p) && range(p.length,64) && p.every(c=>typeof c==='string' && hex.test(c)), 'パレットには #RRGGBB 形式で1〜64色を指定してください')
+    return p.map(c=>c.toLowerCase())
+  }
+  function dimensions(w,h,n,l) {
+    check(range(w,256)&&range(h,256),'幅と高さは各1〜256の整数です')
+    check(range(n,128)&&range(l,32),'コマ数は1〜128、レイヤー数は1〜32です')
+    check(w*h*n*l<=16777216,'全コマ・全レイヤーの合計は 16,777,216 px までです')
+  }
+  const blank=(w,h)=>Array(h).fill('.'.repeat(w))
+  function validate(a) {
+    check(a && Array.isArray(a.frames)&&Array.isArray(a.layers),'Pixel Studio の作品JSONを指定してください')
+    const {w,h,frames,layers}=a
+    dimensions(w,h,frames.length,layers.length)
+    check(typeof a.name==='string' && typeof a.bounce==='boolean' && layers.every(b=>typeof b.name==='string'&&typeof b.visible==='boolean'),'作品名、再生方法、レイヤーを確認してください')
+    const p=palette(a.palette)
+    const line=new RegExp('^[.'+codes.slice(0,p.length).replace('-','\\-')+']+$')
+    frames.forEach(({ms,rows},i)=>{
+      check(range(ms,60000,20), (i+1)+' コマ目の時間は20〜60000msです')
+      check(Array.isArray(rows)&&rows.length===layers.length, (i+1)+' コマ目のレイヤー数が違います')
+      rows.forEach((r,j)=>{
+        check(Array.isArray(r)&&r.length===h,'コマ '+(i+1)+' / 層 '+(j+1)+' の行数が違います')
+        r.forEach((s,y)=>check(typeof s==='string'&&s.length===w&&line.test(s),
+          'コマ '+(i+1)+' / 層 '+(j+1)+' / 行 '+(y+1)+' の幅または色記号が不正です'))
+      })
+    })
+    return a
+  }
+  function read(input) {
+    const a=structuredClone(input)
+    if (!a?.palette && Array.isArray(a?.pal)) {
+      a.palette=a.pal[1] || a.pal[0]
+      a.variants=a.pal.map((p,i)=>({name:['朝','昼','夕方','夜'][i]||String(i),colors:p}))
+      delete a.pal
+    }
+    validate(a)
+    a.palette=palette(a.palette)
+    if (a.variants) a.variants=a.variants.map(v=>({name:String(v.name),colors:palette(v.colors)}))
+    a.paletteName=typeof a.paletteName==='string'?a.paletteName:'カスタム'
+    a.version=2
+    return a
+  }
+  function create({name='無題',w=32,h=32,palette:p='Cosmic Candy',layers=['ベース'],frames=1,ms=120,bounce=false}={}) {
+    dimensions(w,h,frames,layers.length)
+    const named=typeof p==='string'
+    return validate({version:2,name,w,h,bounce,paletteName:named?p:'カスタム',palette:palette(named?presets[p]:p),
+      layers:layers.map(name=>({name,visible:true})),
+      frames:Array.from({length:frames},(_,i)=>({ms:Array.isArray(ms)?ms[i]:ms,rows:layers.map(()=>blank(w,h))}))})
+  }
+  function resize(a,w,h,mode='scale') {
+    dimensions(w,h,a.frames.length,a.layers.length)
+    check(['scale','center','origin'].includes(mode),'サイズ変更の方式が不正です')
+    const coord=(v,n,m)=>mode==='scale'?Math.floor((v+.5)*n/m):mode==='center'?v-Math.floor((m-n)/2):v
+    for(const f of a.frames) f.rows=f.rows.map(r=>Array.from({length:h},(_,y)=>{
+      const row=r[coord(y,a.h,h)]
+      return Array.from({length:w},(_,x)=>row?.[coord(x,a.w,w)]||'.').join('')
+    }))
+    a.w=w; a.h=h
+    return a
+  }
+  function recolor(a,p,name='カスタム',nearest=false) {
+    p=palette(p)
+    if (nearest || p.length<a.palette.length) {
+      const rgb=c=>c.slice(1).match(/../g).map(s=>parseInt(s,16))
+      const map=a.palette.map((c,i)=>{
+        if (!nearest && i<p.length) return codes[i]
+        const d=p.map(k=>rgb(k).reduce((s,v,j)=>s+(v-rgb(c)[j])**2,0))
+        return codes[d.indexOf(Math.min(...d))]
+      })
+      for(const f of a.frames) f.rows=f.rows.map(r=>r.map(s=>s.replace(/[^.]/g,c=>map[codes.indexOf(c)])))
+    }
+    a.palette=p; a.paletteName=name
+    return a
+  }
+  function line(x,y,X,Y,put) {
+    const n=Math.max(Math.abs(X-x),Math.abs(Y-y),1)
+    for(let i=0;i<=n;i++) put(Math.round(x+(X-x)*i/n),Math.round(y+(Y-y)*i/n))
+  }
+  function pen(a,i=0,j=0) {
+    const r=a.frames[i]?.rows[j]
+    check(r,'コマまたはレイヤーがありません')
+    function dot(x,y,c) {
+      x=Math.round(x);y=Math.round(y)
+      if(x<0||y<0||x>=a.w||y>=a.h) return
+      if(typeof c==='number') c=codes[c]
+      check(c==='.' || (typeof c==='string'&&c.length===1&&codes.slice(0,a.palette.length).includes(c)), '色記号が不正です '+c)
+      r[y]=r[y].slice(0,x)+c+r[y].slice(x+1)
+    }
+    function rect(x,y,w,h,c) {for(let b=0;b<h;b++) for(let k=0;k<w;k++) dot(x+k,y+b,c)}
+    function oval(x,y,rx,ry,c) {
+      for(let b=-ry;b<=ry;b++) for(let k=-rx;k<=rx;k++)
+        if((k/(rx||1))**2+(b/(ry||1))**2<=1.001) dot(x+k,y+b,c)
+    }
+    function stamp(x,y,art) {
+      if(typeof art==='string') art=art.trimEnd().split('\n')
+      art.forEach((s,b)=>[...s].forEach((c,k)=>{if(c!=='.'&&c!==' ')dot(x+k,y+b,c)}))
+    }
+    function poly(points,c) {
+      const ys=points.map(p=>p[1])
+      for(let y=Math.min(...ys);y<=Math.max(...ys);y++) {
+        let xs=[]
+        points.forEach(([x1,y1],k)=>{
+          const [x2,y2]=points[(k+1)%points.length]
+          if((y1<=y)!==(y2<=y)) xs.push(x1+(y-y1)*(x2-x1)/(y2-y1))
+        })
+        xs.sort((a,b)=>a-b)
+        for(let k=0;k<xs.length;k+=2)for(let x=Math.ceil(xs[k]);x<=xs[k+1];x++)dot(x,y,c)
+      }
+      points.forEach(([x,y],k)=>line(x,y,...points[(k+1)%points.length],(u,v)=>dot(u,v,c)))
+    }
+    function outline(c) {
+      const old=r.slice()
+      old.forEach((s,y)=>[...s].forEach((v,x)=>{
+        if(v==='.'&&[old[y-1]?.[x],old[y+1]?.[x],s[x-1],s[x+1]].some(u=>u&&u!=='.'))dot(x,y,c)
+      }))
+    }
+    return {dot,rect,oval,stamp,poly,outline,line:(x,y,X,Y,c)=>line(x,y,X,Y,(u,v)=>dot(u,v,c)),rows:r}
+  }
+  // Derive editable frames from one pose. A layer index limits motion to that layer.
+  function animate(input,{effect='float',frame=0,layer,amount=2,frames=8,ms=120}={}) {
+    check(['float','jump','wave','breathe'].includes(effect),'動きの種類が不正です')
+    check(range(amount,64)&&input.frames[frame]&&(layer===undefined||input.layers[layer]),'移動量、コマ、レイヤーを確認してください')
+    dimensions(input.w,input.h,frames,input.layers.length)
+    const a=structuredClone(input),base=input.frames[frame].rows
+    let bottom=0,top=a.h-1
+    base.forEach((r,j)=>{
+      if(layer!==undefined&&j!==layer)return
+      r.forEach((s,y)=>{if(/[^.]/.test(s)){top=Math.min(top,y);bottom=Math.max(bottom,y)}})
+    })
+    const span=Math.max(1,bottom-top+1)
+    a.bounce=false
+    a.frames=Array.from({length:frames},(_,i)=>{
+      const t=i/frames,angle=t*Math.PI*2
+      const lift=(1-Math.cos(angle))*.5
+      const jump=Math.min(1,t/.75)
+      const dy=effect==='float'?-Math.round(amount*lift):effect==='jump'?-Math.round(amount*4*jump*(1-jump)):0
+      const h=effect==='breathe'?Math.max(1,span-Math.round(amount*lift)):span
+      return {ms,rows:base.map((r,j)=>{
+        if(layer!==undefined&&j!==layer)return r.slice()
+        return r.map((_,y)=>{
+          const sy=effect==='breathe'?bottom-Math.floor((bottom-y+.5)*span/h):y-dy
+          const src=r[sy]
+          if(!src)return '.'.repeat(a.w)
+          if(effect!=='wave')return src
+          const t=Math.max(0,(bottom-y)/span)
+          const dx=Math.round(amount*t*Math.sin(angle-2.5*t))
+          return Array.from({length:a.w},(_,x)=>src[x-dx]||'.').join('')
+        })
+      })}
+    })
+    return validate(a)
+  }
+  function order(a) {
+    const seq=a.frames.map((_,i)=>i)
+    return a.bounce?seq.concat(seq.slice(1,-1).reverse()):seq
+  }
+  // One byte per pixel. Index 0 is always transparent.
+  function pixels(a,i,layer) {
+    const out=new Uint8Array(a.w*a.h)
+    a.layers.forEach(({visible},j)=>{
+      if(layer===undefined?!visible:layer!==j)return
+      a.frames[i].rows[j].forEach((s,y)=>{
+        for(let x=0;x<a.w;x++)if(s[x]!=='.')out[y*a.w+x]=codes.indexOf(s[x])+1
+      })
+    })
+    return out
+  }
+  function gif(a,scale=1) {
+    validate(a)
+    const W=a.w*scale,H=a.h*scale,seq=order(a)
+    check(range(scale,32)&&W*H*seq.length<=100000000,'GIFが大きすぎます。倍率またはコマ数を下げてください')
+    const bits=Math.max(2,Math.ceil(Math.log2(a.palette.length+1)))
+    const chunks=[]
+    let buf=new Uint8Array(16384),pos=0
+    function byte(b) {
+      buf[pos++]=b
+      if(pos===buf.length){chunks.push(buf);buf=new Uint8Array(16384);pos=0}
+    }
+    function word(v){byte(v);byte(v>>8)}
+    function bytes(...v){v.forEach(byte)}
+    function ascii(s){for(const c of s)byte(c.charCodeAt(0))}
+    ascii('GIF89a');word(W);word(H);bytes(0xf0+bits-1,0,0)
+    for(let i=0;i<1<<bits;i++){
+      let n=parseInt(a.palette[i-1]?.slice(1)||'0',16)
+      bytes(n>>16,n>>8,n)
+    }
+    bytes(33,255,11);ascii('NETSCAPE2.0');bytes(3,1,0,0,0)
+    for(const i of seq){
+      const data=pixels(a,i)
+      bytes(33,249,4,9);word(Math.round(a.frames[i].ms/10));bytes(0,0)
+      bytes(44,0,0,0,0);word(W);word(H);bytes(0,bits)
+      const clear=1<<bits,table=new Map(),block=[]
+      let width=bits+1,next=clear+2,acc=0,count=0,prefix=-1
+      function flush(){if(block.length)bytes(block.length,...block);block.length=0}
+      function code(v) {
+        acc|=v<<count;count+=width
+        while(count>=8){block.push(acc&255);acc>>>=8;count-=8;if(block.length===255)flush()}
+        if(next===(1<<width)&&width<12)width++
+      }
+      code(clear)
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        const c=data[Math.floor(y/scale)*a.w+Math.floor(x/scale)]
+        if(prefix<0){prefix=c;continue}
+        const k=prefix*128+c
+        if(table.has(k)){prefix=table.get(k);continue}
+        code(prefix)
+        if(next<4096)table.set(k,next++)
+        else{code(clear);width=bits+1;next=clear+2;table.clear()}
+        prefix=c
+      }
+      code(prefix);code(clear+1)
+      if(count)block.push(acc&255)
+      flush();byte(0)
+    }
+    byte(59)
+    const out=new Uint8Array(chunks.length*buf.length+pos)
+    chunks.push(buf.subarray(0,pos))
+    chunks.forEach((b,i)=>out.set(b,i*buf.length))
+    return out
+  }
+  return {codes,presets,create,animate,validate,read,resize,recolor,dimensions,palette,pen,line,order,pixels,blank,gif}
+})()
+if(typeof module!=='undefined')module.exports=PixelStudio
+
+</script>
+<script>
+const samples=()=>[(P => {
+  const a=P.create({name:'宇宙ねこ',w:64,h:64,frames:8,ms:[150,130,150,150,150,120,90,150],layers:['星と惑星','宇宙服','ヘルメット','きらめき']})
+  for(let i=0;i<8;i++){
+    const u=[0,-1,-2,-2,-1,0,1,1][i], wave=[0,1,2,1,0,-1,-2,-1][i]
+    const back=P.pen(a,i,0), p=P.pen(a,i,1), q=P.pen(a,i,2), light=P.pen(a,i,3)
+    function star(x,y,k,c){
+      const s=[2,1,0,1,2,3,3,2][(i+k)%8]
+      if(!s){light.dot(x,y,c);return}
+      light.line(x-s+1,y,x+s-1,y,c)
+      light.line(x,y-s,x,y+s,c)
+      if(s>1)light.line(x-s,y,x+s,y,c)
+      if(s===3)light.rect(x-1,y-1,3,3,c)
+      light.dot(x,y,6)
+    }
+    for(const [x,y,k,c] of [[7,16,3,'F'],[29,5,0,'R'],[56,35,5,'F'],[51,54,1,'U'],[12,54,4,'J'],[5,33,7,'V']])star(x,y,k,c)
+    for(const [x,y,c] of [[13,7,'K'],[57,46,'J'],[7,46,'K'],[4,23,'U'],[40,5,'L'],[24,59,'V'],[55,26,'V'],[34,61,'R'],[9,25,'J'],[60,5,'7']])back.dot(x,y,c)
+    back.stamp(46,6+Math.round(wave/2),[
+      '.......CCCC......',
+      '.....CCFFFFCC....',
+      '....CFFFEFFEDC...',
+      '....CFEEDDDDEC...',
+      '...CFEEDDDDDEC.FF',
+      '...CEEEDDEEEFFFFF',
+      '...CDEEEEFFF66F..',
+      '.FFDEFFFF66FF....',
+      'FFF6666FFEDDC....',
+      'FFFFEDDDDCDC.....',
+      '...CCDDDDCC......',
+      '.....CCCC........'])
+    function stamp(b,x,y,s){b.stamp(x,y+u,s)}
+    // striped tail
+    stamp(p,6,36+Math.round(wave/2),[
+      '...0000.............',
+      '..0FFF700...........',
+      '.0FEEDD40...........',
+      '.0EDCC00............',
+      '.0DD70..............',
+      '.04560..............',
+      '.045580....00000....',
+      '..0EE570000544440...',
+      '..0DED5555EE75440...',
+      '...0DD7444DD44420...',
+      '....004433333220....',
+      '......000000000.....'])
+    // jetpack, lower body
+    stamp(p,15,32,[
+      '...0000000000...',
+      '..044433333330..',
+      '.0466632222220..',
+      '.046542SSSSSS0..',
+      '.045432RRRRRR0..',
+      '.03332SSSSSSS0..',
+      '04322000000000..',
+      '04220111111110..',
+      '03220111111110..',
+      '.000000000000...'])
+    function ball(b,x,y,rx,ry,c){b.oval(x,y+u,rx,ry,c)}
+    ball(p,31,43,11,10,0);ball(p,31,43,10,9,2);ball(p,32,42,9,9,3);ball(p,33,42,9,7,4);ball(p,34,42,8,6,6)
+    // front foot
+    stamp(p,34,45-Math.round(wave/2),[
+      '.....00000...',
+      '....0555550..',
+      '...056666550.',
+      '..0056444440.',
+      '.05443011120.',
+      '0544320EEED0.',
+      '044320F77ED0.',
+      '033220EEDC0..',
+      '022210CCC0...',
+      '.00000000....'])
+    stamp(p,19,46+Math.round(wave/2),[
+      '.....000000...',
+      '....044554430.',
+      '...0644444430.',
+      '..00433333220.',
+      '.05432222220..',
+      '05664111110...',
+      '0565443330....',
+      '045544320.....',
+      '03443320......',
+      '.022220.......',
+      '..0000........'])
+    // raised paw
+    stamp(p,39,33+wave,[
+      '......00000..',
+      '.....0555550.',
+      '....056666650',
+      '....055AA5A50',
+      '...0055B55540',
+      '..05445AAA540',
+      '.05433455540.',
+      '05432123330..',
+      '04320UT110...',
+      '03210TS0.....',
+      '.020000......',
+      '..00.........'])
+    stamp(p,28,41,[
+      '....4333334..',
+      '...411111124.',
+      '...31VUT9512.',
+      '...31TTSEF12.',
+      '...21111112..',
+      '....322222...'])
+    // scarf and left paw
+    p.poly([[10,31-wave+u],[16,32-wave+u],[25,36+u],[26,41+u],[16,39+u],[10,37-wave+u],[13,35-wave+u]],'T')
+    p.line(12,32-wave+u,23,36+u,'U')
+    p.line(12,37-wave+u,21,39+u,'S')
+    ball(p,31,37,12,5,0);ball(p,31,37,11,4,'S');ball(p,32,37,10,3,'T');ball(p,34,37,8,2,'U')
+    stamp(p,18,38,[
+      '.....0000...',
+      '...00565400.',
+      '..0456666540',
+      '.04556666430',
+      '054445544320',
+      '05433333320.',
+      '0432222220..',
+      '.03211100...',
+      '..00000.....'])
+    p.outline(0)
+    // helmet shell with stepped highlights
+    function shell(x,y,rx,ry,stops) {
+      for(let dy=-ry;dy<=ry;dy++){
+        let e=Math.round(rx*Math.sqrt(1-(dy/(ry+.35))**2))
+        q.rect(x-e,y+u+dy,e*2+1,1,stops.find(([n])=>dy<=n)[1])
+      }
+    }
+    shell(30,24,19,16,[[16,0]])
+    shell(30,24,18,15,[[-9,6],[-1,4],[6,3],[11,3],[14,2],[15,1]])
+    shell(32,24,16,14,[[14,0]])
+    shell(32,24,15,13,[[-7,'G'],[2,'P'],[7,'Q'],[11,'I'],[13,'J']])
+    // metallic earpieces
+    stamp(q,9,20,[
+      '...00000..',
+      '..0446540.',
+      '.04554330.',
+      '043332120.',
+      '03211TS10.',
+      '021VUTS10.',
+      '021UUTS10.',
+      '021TTS120.',
+      '.0211120..',
+      '..02220...',
+      '...000....'])
+    // ears in the visor
+    stamp(q,20,14,[
+      '.0000............0000.',
+      '0555500........00FFF70',
+      '056655500....00FFEED70',
+      '056AB55550000FFEDBBED0',
+      '056AAB5556555FEDBABED0',
+      '056AAB56666555EDBABED0',
+      '056AB5666666555EDBBED0',
+      '055B566666665555EDDED0',
+      '05556666666655555EED70',
+      '0556666666666555555E70'])
+    shell(31,26,12,9,[[9,0]])
+    shell(31,26,11,8,[[-3,6],[2,5],[5,7],[8,4]])
+    stamp(q,21,17,[
+      '0...............FEED70',
+      '5A.............FEDBED0',
+      '5AA5..........FEDBAED0',
+      '5ABB5........FEE7BAED0',
+      '5AB56........7EEEDBED0',
+      '5B566.........7EEEEE70',
+      '55666..........7EEEEE0',
+      '566..............7EE70'])
+    q.rect(30,18+u,2,3,7);q.rect(33,18+u,2,2,7)
+    for(const x of [25,36]){
+      if(i===6) stamp(q,x-1,26,['.000.','0...0'])
+      else stamp(q,x,24,['.00','060','000','010','.0.'])
+      q.rect(x+(x===25?-2:1),28+u,4,2,'B')
+      q.dot(x+(x===25?-1:2),28+u,'A')
+    }
+    stamp(q,29,27,['..8..','.0.0.','0.0.0'])
+    // glass glints
+    stamp(q,16,12,['......66','....666.','...66...','..66....','.66.....','.6......'])
+    stamp(q,43,21,['.J6','..V','..V','..R','..R'])
+    stamp(q,39,29,['....R','...R.','..V..','VV...'])
+    q.rect(25,10+u,6,1,6)
+    stamp(light,17,26,['.V.','V6V','.V.'])
+  }
+  return a
+})(P),
+(P=>{
+  const a=P.create({name:'星のポーション',w:32,h:32,layers:['ガラス瓶','魔法の雫','泡と光'],frames:8,ms:130})
+  for(let i=0;i<8;i++){
+    const b=P.pen(a,i,0),p=P.pen(a,i,1),l=P.pen(a,i,2)
+    b.oval(15,19,10,10,'G')
+    b.oval(15,19,9,9,'I')
+    b.rect(11,5,9,9,'I')
+    b.stamp(9,1,[
+      '..CCCCCCCCC..',
+      '..CFFFFFEEC..',
+      '..CEDEDDEDC..',
+      '0FFFFFFFFFFF0',
+      '0V666VVVVUUT0',
+      '0RTTSTTSSTSS0',
+      '.00000000000.',
+      '..RVVJJJUTS..',
+      '..RUUIIIUTS..',
+      '.RUUIIIITTS..'])
+    b.outline(0)
+    for(let x=-8;x<=8;x++){
+      let y=15+Math.round(1.2*Math.sin(i*Math.PI/4+x*.45))
+      const end=19+Math.floor(Math.sqrt(72-x*x))
+      for(let j=y;j<=end;j++)p.dot(15+x,j,j===y?'N':j===y+1?'M':j<19?'L':j<22?'9':j<25?'H':'I')
+    }
+    l.stamp(9,16,['..6..','66...','6....','6....','.....','6....'])
+    l.stamp(18,22,['...V','..V.','VV..'])
+    for(let k=0;k<3;k++){
+      let y=(i+3*k)%8
+      l.dot(12+3*k,23-y,'N')
+      if(y<5) l.dot(12+3*k,22-y,'6')
+    }
+    for(let [x,y] of [[6,8],[26,11],[3,24]]){
+      let r=1+Math.round(Math.sin((i+x)*Math.PI/4))
+      l.line(x-r,y,x+r,y,'F');l.line(x,y-r,x,y+r,'F');l.dot(x,y,6)
+    }
+  }
+  return a
+})(P),
+(P=>{
+  const a=P.create({name:'小さなたき火',w:32,h:32,frames:6,ms:110,layers:['薪','炎','火の粉']})
+  for(let i=0;i<6;i++){
+    const b=P.pen(a,i,0),p=P.pen(a,i,1),l=P.pen(a,i,2)
+    for(let j=0;j<2;j++){
+      const y=j?20:26,Y=j?26:20
+      for(let k=-3;k<=3;k++)b.line(6,y+k,25,Y+k,'1CCDDC1'[k+3])
+      for(let x of [6,25]){
+        b.oval(x,x===6?y:Y,3,3,1)
+        b.oval(x,x===6?y:Y,2,2,'D')
+        b.oval(x,x===6?y:Y,1,1,'C')
+        b.dot(x,x===6?y-1:Y-1,'F')
+      }
+    }
+    b.outline(0)
+    for(let k=0;k<4;k++){
+      const v=[0,1,2,1,0,-1][(i+k)%6],X=15+v
+      const top=3+k*4+v
+      p.poly([[X,top],[X+1,top+3],[19,13+k*2],[22-k,10+k*3-v],[23-k,16+k],[22-k,20],[19-k,22],[12+k,22],[8+k,19],[8+k,12+3*k+v],[11+k,15+k],[11+k,11+k*3]],'9DEF'[k])
+    }
+    p.oval(15,20,3,2,'F')
+    p.dot(15,19,6)
+    for(let j=0;j<4;j++)l.dot([6,11,21,25][j]+i%2,15-(2*i+j*3)%12,'EDFF'[j])
+  }
+  return a
+})(P)]
+'use strict'
+const P=PixelStudio, $=id=>document.getElementById(id)
+const icons={
+  plus:'M12 5v14M5 12h14',minus:'M5 12h14',close:'M6 6l12 12M6 18L18 6',
+  folder:'M2 7V4h7l3 3h10v3M2 7v12h18l2-9H5l-3 9',
+  save:'M4 3h12l5 5v13H3V3h1m3 0v7h9V3M7 21v-7h10v7',
+  export:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  spark:'M10 4q1 9 8 9-7 1-8 9-1-8-8-9 7 0 8-9ZM19 2v6m-3-3h6',
+  edit:'M4 16 17 3l4 4L8 20l-5 1 1-5Zm10-10 4 4',
+  cloud:'M6 18a4.5 4.5 0 0 1-1-9 7 7 0 0 1 13.4 1A4 4 0 0 1 19 18M8 15l3 3 5-6',
+  undo:'M9 5 3 11l6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6m6-6H10q-7 0-7 8',
+  grid:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18m6 0V3',
+  fit:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
+  size:'M3 4h18v16H3zM7 12v4h4m6-4V8h-4',
+  eraser:'M3 13 13 3l8 8-9 9H9l-6-6zM8 8l8 8m-6 4h11',
+  fill:'M3 13 13 3l8 8-10 10zM4 3l8 8m-7 0h15M20 15q-4 6 0 6t0-6Z',
+  drop:'M13 7l5-5 4 4-5 5m-6-6 8 8m-7-5-9 9v4h4l9-9',
+  line:'M4 20 20 4M3 18h3v3H3zM18 3h3v3h-3z',
+  rect:'M3 5h18v14H3z',oval:'M21 12a9 8 0 1 1-18 0 9 8 0 1 1 18 0Z',
+  flip:'M12 3v3m0 5v2m0 5v3M3 6l6 12H3zm18 0L15 18h6z',
+  flipY:'M3 12h3m5 0h2m5 0h3M6 3l12 6H6zm0 18 12-6H6z',
+  move:'M12 2v20M2 12h20m-13-7 3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+  keyboard:'M2 5h20v14H2zM6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8',
+  more:'M5 12h.1M12 12h.1M19 12h.1',up:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',
+  prev:'M6 5v14M18 5 8 12l10 7Z',next:'M18 5v14M6 5l10 7-10 7Z',
+  play:'M6 3 20 12 6 21z',pause:'M6 4h3v16H6zm9 0h3v16h-3z',
+  ghost:'M15 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0Zm-4-5a6 6 0 1 1 0 10',
+  copy:'M8 8h13v13H8zM4 16H3V3h13v1',
+  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  bookmark:'M6 3h12v18l-6-4-6 4z',
+  eye:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  hidden:'M3 3l18 18M9 6q7-2 13 6l-3 3M5 9l-3 3q5 8 13 6'
+}
+function icon(id){
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width','17');s.setAttribute('height','17')
+  s.setAttribute('aria-hidden','true')
+  s.innerHTML='<path stroke="currentColor" stroke-width="'+(id==='more'?4:1.8)+'" stroke-linecap="round" stroke-linejoin="round" fill="'+(['play','pause'].includes(id)?'currentColor':'none')+'" d="'+icons[id]+'"/>'
+  return s
+}
+document.querySelectorAll('[data-i]').forEach(b=>b.prepend(icon(b.dataset.i)))
+function element(tag,cls='',text=''){
+  const e=document.createElement(tag);e.className=cls;e.textContent=text;return e
+}
+function button(label,fn,id='',cls='',title=''){
+  const b=element('button',cls,label);b.type='button';b.onclick=fn
+  if(id)b.prepend(icon(id))
+  if(title)b.title=title
+  return b
+}
+function bind(id,fn){$(id).onclick=fn}
+function list(id,items){$(id).replaceChildren(...items)}
+function text(id,s){$(id).textContent=s}
+let notice
+function toast(s){clearTimeout(notice);text('toast',s);$('toast').style.opacity=1;notice=setTimeout(()=>$('toast').style.opacity=0,2900)}
+const modal=$('modal'),form=$('form')
+function dialog(title,html,submit){
+  stop()
+  text('heading',title);form.innerHTML=html
+  form.querySelectorAll('button:not([type])').forEach(b=>b.type='button')
+  form.onsubmit=e=>{e.preventDefault();try{if(submit && submit()!==false)modal.close()}catch(err){alert(err.message)}}
+  if(!modal.open)modal.showModal()
+  const inp=form.querySelector('input:not([type=file])')
+  if(inp){inp.focus();if(inp.type==='text')inp.select()}
+}
+bind('close',()=>modal.close())
+const ok=s=>'<div class="row end"><button onclick="this.closest(\'dialog\').close()">キャンセル</button><button type="submit" class="primary">'+s+'</button></div>'
+function nameDialog(title,value,fn){
+  dialog(title,'<label>名前<input id="newName" required maxlength="80"></label>'+ok('決定'),()=>{
+    const v=$('newName').value.trim();if(!v)throw Error('名前を入力してください');fn(v)
+  })
+  $('newName').value=value;$('newName').select()
+}
+function download(data,name,type='application/json'){
+  const link=element('a')
+  link.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}))
+  link.download=name.replace(/[\\/:*?"<>|]/g,'_');link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+const connected=location.protocol==='http:' && location.hostname==='127.0.0.1' && location.search==='?studio'
+const key='pixel-studio/2/'+location.pathname+'/*STORAGE_ID*/'+(connected?':live':'')
+let lib=[],custom=[],a,f=0,l=0,c=14,z=6,tool=0,past=[],future=[],stroke,grid=false,ghost=false,autoFit=true
+let playing=0,preview=true,miniTimer=0,miniIndex=0,db,dirty=false,revision='',liveAsset,waiting
+const frame=()=>a.frames[f], paint=$('paint'), view=$('view')
+const tools=[
+  ['鉛筆','edit','B'],['消しゴム','eraser','E'],['塗りつぶし','fill','K'],['スポイト','drop','I'],
+  ['直線','line','L'],['四角形','rect','R'],['楕円','oval','O'],['移動','move','V'],
+  ['左右反転','flip','H'],['上下反転','flipY','J']
+]
+function openDB(){
+  return new Promise(resolve=>{
+    try{
+      const req=indexedDB.open('PixelStudio2',1)
+      req.onupgradeneeded=()=>req.result.createObjectStore('data')
+      req.onsuccess=()=>resolve(req.result)
+      req.onerror=()=>resolve(null)
+    }catch{resolve(null)}
+  })
+}
+function storage(k,v){
+  if(!db){
+    if(v===undefined)return JSON.parse(localStorage.getItem(k))
+    localStorage.setItem(k,JSON.stringify(v));return
+  }
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('data',v===undefined?'readonly':'readwrite'),s=tx.objectStore('data')
+    const req=v===undefined?s.get(k):s.put(v,k)
+    tx.oncomplete=()=>resolve(req.result)
+    tx.onabort=()=>reject(tx.error)
+  })
+}
+function status(s){list('status',[icon('cloud'),s])}
+async function persist(){
+  try{
+    status('保存中…')
+    await storage(key,{lib,index:lib.indexOf(a),liveIndex:lib.indexOf(liveAsset),dirty,revision})
+    status(dirty&&a===liveAsset?'ファイル未反映':'自動保存済み')
+  }catch{status('保存不可・JSON保存を推奨');toast('自動保存ができません。保存からJSONを書き出してください')}
+}
+function renderIndices(canvas,b,i,layer,n=1){
+  const data=P.pixels(b,i,layer),pal=[0,...b.palette.map(v=>parseInt(v.slice(1),16))]
+  const w=canvas.width=b.w*n,h=canvas.height=b.h*n
+  const q=canvas.getContext('2d'),im=q.createImageData(b.w,b.h)
+  data.forEach((k,x)=>{
+    const v=pal[k],o=x*4
+    im.data[o]=v>>16;im.data[o+1]=(v>>8)&255;im.data[o+2]=v&255;im.data[o+3]=k?255:0
+  })
+  for(let y=0;y<h;y+=b.h)for(let x=0;x<w;x+=b.w)q.putImageData(im,x,y)
+  return canvas
+}
+function thumb(b,i,j){return renderIndices(element('canvas'),b,i,j)}
+function render(){
+  paint.width=a.w;paint.height=a.h
+  const q=paint.getContext('2d')
+  if(ghost&&!playing&&f>0){q.globalAlpha=.25;q.drawImage(thumb(a,f-1),0,0);q.globalAlpha=1}
+  q.drawImage(thumb(a,f),0,0)
+  paint.style.width=a.w*z+'px';paint.style.height=a.h*z+'px'
+  $('board').style.backgroundSize=(2*z*Math.max(1,Math.round(12/z)))+'px '+(2*z*Math.max(1,Math.round(12/z)))+'px'
+  $('grid').style.background=grid&&z>=4?'linear-gradient(#ffffff2c 1px, transparent 1px),linear-gradient(90deg,#ffffff2c 1px,transparent 1px)':'none'
+  $('grid').style.backgroundSize=z+'px '+z+'px'
+  text('zoom',Math.round(z*100)+'%')
+  if(!preview||playing||stroke)showMini(f)
+}
+function showMini(i){
+  const mode=$('mode').selectedIndex,screen=$('screen'),m=renderIndices($('mini'),a,i,undefined,mode===2?3:1)
+  const ratio=Math.max(.01,Math.min((screen.clientWidth-4)/m.width,(screen.clientHeight-4)/m.height))
+  m.style.width=m.width*(mode===1?1:ratio<2?ratio:Math.max(1,Math.floor(ratio)))+'px'
+}
+function animateMini(reset=false){
+  clearTimeout(miniTimer)
+  const seq=P.order(a)
+  if(reset||miniIndex>=seq.length)miniIndex=f
+  const run=preview&&!playing&&!stroke&&seq.length>1
+  const i=run?seq[miniIndex]:f
+  showMini(i)
+  list('previewToggle',[icon(preview?'pause':'play')])
+  if(run)miniTimer=setTimeout(()=>{miniIndex=(miniIndex+1)%seq.length;animateMini()},a.frames[i].ms)
+}
+function fit(){
+  autoFit=true
+  const pad=2*parseFloat(getComputedStyle(view).paddingLeft)
+  z=Math.max(1,Math.min(96,Math.floor(Math.min((view.clientWidth-pad)/a.w,(view.clientHeight-pad)/a.h))))
+  render()
+}
+function zoom(d){
+  autoFit=false
+  const rx=(view.scrollLeft+view.clientWidth/2)/view.scrollWidth,ry=(view.scrollTop+view.clientHeight/2)/view.scrollHeight
+  z=Math.min(128,Math.max(1,z+d));render()
+  view.scrollLeft=view.scrollWidth*rx-view.clientWidth/2;view.scrollTop=view.scrollHeight*ry-view.clientHeight/2
+}
+function drawTools(){
+  list('tools',tools.map(([name,id,key],i)=>button(name,()=>choose(i),id,tool===i?'on':'',name+' ('+key+')')))
+  text('brushValue',$('brush').value+' px')
+  text('active',tools[tool][0]+'　/　'+a.layers[l].name)
+  $('gridBtn').classList.toggle('on',grid);$('onion').classList.toggle('on',ghost)
+}
+function drawLib(){
+  text('count',lib.length)
+  list('assets',lib.map(b=>{
+    const row=element('div','asset row'+(b===a?' on':''))
+    const desc=element('div','grow')
+    desc.append(element('div','clip',b.name),element('small','',b.w+' × '+b.h+' · '+b.frames.length+' コマ'))
+    row.append(thumb(b,0),desc,button('',e=>{e.stopPropagation();assetMenu(b)},'more','plain','作品の操作'))
+    row.onclick=()=>{if(a!==b)select(b)}
+    return row
+  }))
+}
+function drawLayers(){
+  list('layers',a.layers.map((layer,j)=>{
+    const d=element('div','layer row'+(l===j?' on':''))
+    const m=thumb(a,f,j);m.className='checker'
+    d.onclick=()=>{stop();l=j;drawLayers();drawTools()}
+    const rename=e=>{e.stopPropagation();nameDialog('レイヤー名',layer.name,n=>change(()=>layer.name=n))}
+    d.append(button('',e=>{e.stopPropagation();change(()=>layer.visible=!layer.visible)},layer.visible?'eye':'hidden','plain','表示切り替え'),
+      m,element('span','grow clip',layer.name),button('',rename,'edit','plain edit','名前を変更'))
+    d.title=layer.name
+    return d
+  }).reverse())
+  $('up').disabled=l===a.layers.length-1;$('down').disabled=l===0;$('delLayer').disabled=a.layers.length===1
+}
+function options(){
+  return [...(a.variants||[]),...Object.entries(P.presets).map(([name,colors])=>({name,colors})),...custom]
+}
+const same=(p,q)=>p.join()===q.join()
+function fillPal(s){
+  const opts=options(),k=opts.findIndex(v=>v.name===a.paletteName&&same(v.colors,a.palette))
+  s.replaceChildren(new Option((k<0?a.paletteName:'現在の色')+' · '+a.palette.length+' 色','-1'),...opts.map((v,i)=>new Option(v.name+' · '+v.colors.length+' 色',String(i))))
+  s.value=String(k)
+}
+function drawColors(){
+  c=Math.min(c,a.palette.length-1)
+  fillPal($('palette'))
+  list('colors',a.palette.map((v,i)=>{
+    const b=button('',()=>{c=i;if([1,3,7].includes(tool))choose(0);drawColors()},'',i===c?'on':'',P.codes[i]+'  '+v)
+    b.style.background=v;return b
+  }))
+  $('color').value=$('hex').value=a.palette[c];$('addColor').disabled=a.palette.length>=64
+}
+function frameInfo(){
+  $('ms').value=frame().ms
+  text('position',String(f+1).padStart(2,'0')+' / '+String(a.frames.length).padStart(2,'0'))
+  Array.from($('frames').children).forEach((b,i)=>b.classList.toggle('on',i===f))
+  list('play',[icon(playing?'pause':'play')])
+}
+function revealFrame(){
+  const b=$('frames').children[f],r=$('frames')
+  if(!b)return
+  const d=b.getBoundingClientRect().left-r.getBoundingClientRect().left
+  if(d<0)r.scrollLeft+=d
+  else if(d+b.offsetWidth>r.clientWidth)r.scrollLeft+=d+b.offsetWidth-r.clientWidth
+}
+function drawFrames(){
+  const old=$('frames').scrollLeft
+  list('frames',[...a.frames.map((v,i)=>{
+    const b=button(String(i+1).padStart(2,'0'),()=>go(i),'','',v.ms+' ms ・ドラッグで移動')
+    b.prepend(thumb(a,i));b.draggable=true
+    b.ondragstart=e=>{stop();e.dataTransfer.setData('application/x-pixel-frame',String(i))}
+    b.ondragover=e=>e.preventDefault()
+    b.ondrop=e=>{
+      e.preventDefault()
+      const k=e.dataTransfer.getData('application/x-pixel-frame')
+      if(k!==''&&a.frames[+k]&&+k!==i)change(()=>{a.frames.splice(i,0,...a.frames.splice(+k,1));f=i})
+    }
+    return b
+  }),button('',()=>addFrame(false),'plus','','空のコマを追加')])
+  $('frames').scrollLeft=old
+  $('loop').selectedIndex=Number(a.bounce);$('delFrame').disabled=a.frames.length===1
+  frameInfo();revealFrame()
+}
+function refresh(){
+  list('title',[element('span','',a.name),icon('edit')])
+  list('size',[icon('size'),a.w+' × '+a.h+' px',icon('down')])
+  text('details',a.w+' × '+a.h+' px　 ·　'+a.palette.length+' 色　 ·　'+a.frames.length+' コマ')
+  $('undo').disabled=!past.length;$('redo').disabled=!future.length
+  drawTools();drawLib();drawFrames();drawLayers();drawColors();render();animateMini(true)
+}
+function stop(){
+  if(playing){clearTimeout(playing);playing=0;frameInfo();render();drawLayers();animateMini(true)}
+}
+function play(){
+  if(playing)return stop()
+  const seq=P.order(a)
+  let i=f
+  clearTimeout(miniTimer)
+  function tick(){
+    f=seq[(i++)%seq.length]
+    playing=setTimeout(tick,frame().ms)
+    render();frameInfo();revealFrame()
+  }
+  tick()
+}
+function go(i){stop();f=(i+a.frames.length)%a.frames.length;render();frameInfo();revealFrame();drawLayers();animateMini(true)}
+function snapshot(){return {data:structuredClone(a),f,l,c}}
+function record(){
+  stop();past.push(snapshot());future=[]
+  while(past.length>Math.max(2,Math.min(60,Math.floor(16000000/(a.w*a.h*a.layers.length*a.frames.length)))))past.shift()
+}
+function commit(){
+  if(a===liveAsset){dirty=true;text('local','ファイル未反映')}
+  refresh();persist()
+}
+function replaceA(b){
+  if(a===liveAsset)liveAsset=b
+  lib[lib.indexOf(a)]=b;a=b
+}
+function restore(s){replaceA(s.data);f=s.f;l=s.l;c=s.c}
+function change(fn){
+  record()
+  try{fn()}catch(e){restore(past.pop());toast(e.message);return}
+  commit()
+}
+function undo(redo=false){
+  stop()
+  const [s,d]=redo?[future,past]:[past,future]
+  if(!s.length)return
+  d.push(snapshot())
+  const w=a.w,h=a.h
+  restore(s.pop())
+  if(w!==a.w||h!==a.h)fit()
+  commit()
+}
+function select(b){
+  stop();a=b;f=0;l=a.layers.length-1;c=Math.min(c,a.palette.length-1)
+  past=[];future=[];fit();refresh();persist()
+}
+function append(b){lib.push(b);select(b)}
+function assetMenu(b){
+  dialog('作品の操作','<p id="assetName"></p><button id="rename">名前を変更</button><button id="dup">複製</button><button id="remove" class="danger">ライブラリから削除</button>')
+  text('assetName',b.name)
+  $('remove').disabled=lib.length===1||b===liveAsset
+  bind('rename',()=>{if(b!==a)select(b);rename()})
+  bind('dup',()=>{modal.close();const v=structuredClone(b);v.name+=' コピー';append(v)})
+  bind('remove',()=>{
+    if(confirm(b.name+' をライブラリから削除しますか？')){
+      lib.splice(lib.indexOf(b),1);modal.close()
+      if(b===a)select(lib[0]);else{drawLib();persist()}
+    }
+  })
+}
+function rename(){nameDialog('作品名',a.name,n=>change(()=>a.name=n))}
+function dimensions(isNew){
+  const fields='<div class="row">'+['幅','高さ'].map((name,i)=>'<label class="grow">'+name+' (px)<input id="dim'+i+'" type="number" min="1" max="256" required value="'+(isNew?32:i?a.h:a.w)+'"></label>').join('')+'</div>'
+  dialog(isNew?'新しい作品':'キャンバスサイズ',
+    (isNew?'<label>作品名<input id="artName" maxlength="80" value="無題" required></label>':'')+fields+
+    '<div class="row" id="sizes"></div>'+
+    (isNew?'<label>パレット<select id="initial"></select></label>':'<label>変更方法<select id="how"><option value="scale">絵も拡大・縮小（最近傍）</option><option value="center">中央に配置して余白を追加・切り抜き</option><option value="origin">左上を固定して余白を追加・切り抜き</option></select></label><small>全レイヤー・全コマに適用します。縮小すると細部が失われる場合があります。</small>')+ok(isNew?'作成':'適用'),()=>{
+      const w=+$('dim0').value,h=+$('dim1').value
+      if(isNew){
+        const v=options()[+$('initial').value]||{name:a.paletteName,colors:a.palette}
+        const b=P.create({name:$('artName').value.trim()||'無題',w,h,palette:v.colors})
+        b.paletteName=v.name;append(b);choose(0)
+      }else{
+        P.dimensions(w,h,a.frames.length,a.layers.length)
+        change(()=>P.resize(a,w,h,$('how').value));fit()
+      }
+    })
+  if(isNew)fillPal($('initial'))
+  list('sizes',[16,32,48,64,128,256].map(n=>button(n,()=>{$('dim0').value=$('dim1').value=n})))
+}
+function addLayer(){
+  change(()=>{
+    P.dimensions(a.w,a.h,a.frames.length,a.layers.length+1)
+    a.layers.splice(++l,0,{name:'レイヤー '+(a.layers.length+1),visible:true})
+    a.frames.forEach(v=>v.rows.splice(l,0,P.blank(a.w,a.h)))
+  })
+}
+function moveLayer(d){
+  change(()=>{
+    for(const r of [a.layers,...a.frames.map(v=>v.rows)])[r[l+d],r[l]]=[r[l],r[l+d]]
+    l+=d
+  })
+}
+function addFrame(copy){
+  change(()=>{
+    P.dimensions(a.w,a.h,a.frames.length+1,a.layers.length)
+    const v=structuredClone(frame())
+    if(!copy)v.rows=v.rows.map(()=>P.blank(a.w,a.h))
+    a.frames.splice(++f,0,v)
+  })
+}
+
+function choose(i){
+  if(i>=8){
+    change(()=>{
+      const rows=frame().rows[l]
+      if(i===8)frame().rows[l]=rows.map(s=>[...s].reverse().join(''))
+      else rows.reverse()
+    })
+  }else{tool=i;drawTools()}
+}
+const bounds=(x,y)=>x>=0&&y>=0&&x<a.w&&y<a.h
+function pos(e){
+  const b=paint.getBoundingClientRect()
+  return [Math.floor((e.clientX-b.left)/z),Math.floor((e.clientY-b.top)/z)]
+}
+function mark(x,y,one=false){
+  const n=one?1:+$('brush').value,d=Math.floor(n/2)
+  for(let j=y-d;j<y-d+n;j++)for(let i=x-d;i<x-d+n;i++){
+    if(!bounds(i,j))continue
+    const r=frame().rows[l]
+    r[j]=r[j].slice(0,i)+stroke.ink+r[j].slice(i+1)
+  }
+}
+function fill(x,y){
+  const r=frame().rows[l],old=r[y][x],q=[[x,y]]
+  if(old===stroke.ink)return
+  while(q.length){
+    const [i,j]=q.pop()
+    if(bounds(i,j)&&r[j][i]===old){
+      mark(i,j,true);q.push([i+1,j],[i-1,j],[i,j+1],[i,j-1])
+    }
+  }
+}
+paint.oncontextmenu=e=>e.preventDefault()
+paint.onpointerdown=e=>{
+  if(stroke||e.button===1)return
+  stop()
+  const [x,y]=pos(e),k=e.button===2?1:e.altKey?3:tool
+  if(!bounds(x,y))return
+  if(k===3){
+    const v=P.pixels(a,f)[y*a.w+x]
+    if(v){c=v-1;if(!e.altKey)choose(0);drawColors()}
+    return
+  }
+  if(!a.layers[l].visible)return toast('選択中のレイヤーを表示してください')
+  record();paint.setPointerCapture(e.pointerId)
+  stroke={x,y,k,ink:k===1?'.':P.codes[c],id:e.pointerId}
+  if(k===2)fill(x,y)
+  else if(k!==7)mark(x,y)
+  render()
+}
+paint.onpointermove=e=>{
+  const [x,y]=pos(e)
+  const n=[2,3,7].includes(tool)?1:+$('brush').value
+  text('xy','X '+x+'　 Y '+y)
+  const d=Math.floor(n/2)
+  Object.assign($('cursor').style,{display:bounds(x,y)&&!stroke?'block':'none',
+    left:Math.max(0,x-d)*z+'px',top:Math.max(0,y-d)*z+'px',
+    width:(Math.min(a.w,x-d+n)-Math.max(0,x-d))*z+'px',height:(Math.min(a.h,y-d+n)-Math.max(0,y-d))*z+'px'})
+  if(!stroke||stroke.id!==e.pointerId)return
+  const {x:i,y:j,k}=stroke
+  if(k===2)return
+  if(k>=4)frame().rows[l]=past.at(-1).data.frames[f].rows[l].slice()
+  if(k===7){
+    const r=frame().rows[l]
+    frame().rows[l]=r.map((_,Y)=>Array.from({length:a.w},(_,X)=>r[Y-y+j]?.[X-x+i]||'.').join(''))
+  }else if(k===5){
+    P.line(i,j,x,j,mark);P.line(i,j,i,y,mark);P.line(i,y,x,y,mark);P.line(x,j,x,y,mark)
+  }else if(k===6){
+    const rx=(x-i)/2,ry=(y-j)/2,m=Math.max(8,Math.ceil(8*Math.max(Math.abs(rx),Math.abs(ry))))
+    for(let t=0;t<m;t++)mark(Math.round(i+rx+rx*Math.cos(t*2*Math.PI/m)),Math.round(j+ry+ry*Math.sin(t*2*Math.PI/m)))
+  }else P.line(i,j,x,y,mark)
+  if(k<2)Object.assign(stroke,{x,y})
+  render()
+}
+paint.onpointerleave=()=>{text('xy','X —　 Y —');$('cursor').style.display='none'}
+paint.onlostpointercapture=e=>{if(stroke?.id===e.pointerId){stroke=null;commit()}}
+function setColor(value,add=false){
+  const v='#'+value.trim().replace(/^#/,'').toLowerCase()
+  if(!/^#[a-f0-9]{6}$/.test(v)){drawColors();return toast('6桁のHEXカラーを入力してください')}
+  change(()=>{
+    if(add)c=a.palette.length
+    a.palette[c]=v;a.paletteName='カスタム'
+  })
+}
+function applyPalette(v){
+  if(!v)return
+  const use=nearest=>change(()=>{P.recolor(a,v.colors,v.name,nearest);c=Math.min(c,a.palette.length-1)})
+  if(v.colors.length<a.palette.length){
+    dialog('少ない色数に変更','<p>現在の '+a.palette.length+' 色から '+v.colors.length+' 色に変更します。全コマの色をどう置き換えますか？</p><button id="near" class="primary">全色を近い色に変換</button><button id="index">同じ番号の色を使用し、足りない分だけ近似</button>')
+    bind('near',()=>{modal.close();use(true)});bind('index',()=>{modal.close();use(false)})
+    drawColors()
+  }else use(false)
+}
+async function storePalette(name,p){
+  if(Object.hasOwn(P.presets,name))throw Error('標準パレットと異なる名前を指定してください')
+  const v={name,colors:P.palette(p)},k=custom.findIndex(b=>b.name===name)
+  if(k>=0&&!confirm('「'+name+'」の登録を更新しますか？'))return
+  const next=custom.slice()
+  if(k<0)next.push(v);else next[k]=v
+  await storage('studio/palettes',next)
+  custom=next;drawColors();toast('パレットを登録しました')
+  if(same(v.colors,a.palette))change(()=>a.paletteName=name)
+  else applyPalette(v)
+}
+function register(name,colors){
+  storePalette(name,colors).catch(e=>alert(e.message))
+}
+function palMenu(){
+  dialog('パレット管理','<button id="reg">現在のパレットを登録</button><button id="writePal">パレットJSONを保存</button><button id="readPal">JSON・HEXリストを読み込む</button><input type="file" id="palFile" accept=".json,.txt,.hex" hidden><button id="pastePal">HEXリストを貼り付け</button><button id="cut">選択色を削除</button><label>登録したパレット<select id="custom"></select></label><button id="forget" class="danger">登録を解除</button>')
+  list('custom',custom.length?custom.map((b,i)=>new Option(b.name,String(i))):[new Option('未登録')])
+  $('forget').disabled=!custom.length
+  bind('reg',()=>$('palSave').click())
+  bind('writePal',()=>download(JSON.stringify({name:a.paletteName,colors:a.palette},null,2),a.paletteName+'.palette.json'))
+  bind('readPal',()=>$('palFile').click())
+  function parse(s){
+    const v=/^\s*[\[{]/.test(s)?JSON.parse(s):s.trim().split(/[\s,;]+/).map(c=>c.startsWith('#')?c:'#'+c)
+    const p=P.palette(v.colors||v)
+    nameDialog('パレットを登録',v.name||'マイパレット',n=>register(n,p))
+  }
+  $('palFile').onchange=async e=>{try{parse(await e.target.files[0].text())}catch(err){alert(err.message)}}
+  bind('pastePal',()=>{
+    dialog('色を貼り付け','<label>空白・改行・カンマで区切ったHEXカラー<textarea required id="pasted" placeholder="#142034 #F48566 #FBE9BD"></textarea></label>'+ok('次へ'),()=>{parse($('pasted').value);return false})
+  })
+  $('cut').disabled=a.palette.length===1
+  bind('cut',()=>{
+    if(a.frames.some(v=>v.rows.some(r=>r.some(s=>s.includes(P.codes[c])))))return alert('使用中の色は削除できません。色を変更するか、使用箇所を塗り替えてください。')
+    modal.close()
+    change(()=>{
+      a.palette.splice(c,1);a.paletteName='カスタム'
+      for(const v of a.frames)v.rows=v.rows.map(r=>r.map(s=>s.replace(/[^.]/g,k=>P.codes.indexOf(k)>c?P.codes[P.codes.indexOf(k)-1]:k)))
+    })
+  })
+  bind('forget',async()=>{
+    const k=+$('custom').value
+    if(!confirm(custom[k].name+' の登録を解除しますか？ 作品の色は残ります。'))return
+    const next=custom.filter((_,i)=>i!==k)
+    try{await storage('studio/palettes',next);custom=next;modal.close();drawColors()}catch(e){alert(e.message)}
+  })
+}
+function sheet(all,scale){
+  const n=all?a.frames.length:1,w=a.w*scale*n,h=a.h*scale
+  if(w>16384||w*h>16777216)throw Error('画像が大きすぎます。倍率を下げてください')
+  const m=element('canvas');m.width=w;m.height=h
+  const q=m.getContext('2d');q.imageSmoothingEnabled=false
+  for(let i=0;i<n;i++)q.drawImage(thumb(a,all?i:f),i*a.w*scale,0,a.w*scale,h)
+  return m
+}
+async function output(kind,scale){
+  const name=a.name
+  if(kind==='gif')download(P.gif(a,scale),name+'.gif','image/gif')
+  else{
+    const m=sheet(kind==='sheet',scale)
+    const blob=await new Promise(resolve=>m.toBlob(resolve))
+    if(!blob)throw Error('画像を出力できません。倍率を下げてください')
+    download(blob,name+(kind==='png'?'-'+(f+1):'-sheet')+'.png')
+  }
+}
+function exportDialog(){
+  dialog('書き出し','<label>形式<select id="format"><option value="gif">GIF アニメーション</option><option value="png">PNG ・現在のコマ</option><option value="sheet">PNG ・横一列のスプライトシート</option></select></label><label>出力倍率<select id="scale"></select></label><p id="summary"></p><small>表示中のレイヤーを合成します。透明部分はそのまま出力されます。GIF の表示時間は10ms単位に丸めます。</small>'+ok('書き出し'),()=>{
+    output($('format').value,+$('scale').value).catch(e=>alert(e.message))
+  })
+  list('scale',[1,2,3,4,6,8,10,12,16,24,32].map(v=>new Option(v+' ×',v)))
+  $('scale').value=String(a.w<=64&&a.h<=64?8:1)
+  function info(){
+    const k=$('format').value
+    const s=+$('scale').value
+    const frames=k==='gif'?P.order(a).length:k==='png'?1:a.frames.length
+    text('summary',a.w*s*(k==='sheet'?frames:1)+' × '+a.h*s+' px　·　'+frames+' コマ')
+  }
+  $('scale').onchange=$('format').onchange=info;info()
+}
+function jsonSave(){download(JSON.stringify(a,null,2),a.name+'.json')}
+function loadJSON(s){
+  const b=JSON.parse(s)
+  if(Array.isArray(b.colors)&&!b.frames){
+    const p=P.palette(b.colors)
+    return nameDialog('パレットを登録',b.name||'マイパレット',n=>register(n,p))
+  }
+  append(P.read(b))
+}
+$('file').onchange=async e=>{
+  try{if(e.target.files.length)loadJSON(await e.target.files[0].text())}
+  catch(err){alert('読込エラー　'+err.message)}
+  e.target.value=''
+}
+document.ondragover=e=>e.preventDefault()
+document.ondrop=async e=>{
+  e.preventDefault()
+  if(modal.open||!e.dataTransfer.files.length)return
+  try{loadJSON(await e.dataTransfer.files[0].text())}catch(err){alert(err.message)}
+}
+function aiDialog(){
+  if(connected){
+    dialog('ローカル AI 連携','<p id="syncInfo"></p><button class="primary" id="push">手描きの変更をファイルに反映</button><button id="pull">ファイルの最新版を開く</button><button id="backup">現在の作品を JSON 保存</button><small>連携中の作品のみが対象です。AIがファイルを更新すると自動で読み込みます。手描きの変更が残っている場合は自動で置き換えません。</small>')
+    text('syncInfo',waiting?'ファイルに別の更新があります。最新版を開くと、手描きの内容はライブラリのコピーに残ります。':liveAsset?'連携中　'+liveAsset.name+'　'+(dirty?'未反映の変更あり':'反映済み'):'ファイルに接続できません')
+    $('push').disabled=!liveAsset||!dirty||!!waiting||a!==liveAsset
+    bind('push',push);bind('pull',()=>{modal.close();poll(true)});bind('backup',jsonSave)
+    return
+  }
+  dialog('AI 連携','<p>ローカルのAIに PixelStudio フォルダを開かせ、次のように依頼します。作った作品は JSON をドロップして編集できます。</p><textarea id="ask"></textarea><button id="copyAsk" class="ai">依頼文をコピー</button><div class="row"><button id="pass">作品 JSON を保存</button><button id="receive">AI の JSON を開く</button></div><small>ファイルを直接共有して作業する場合は、フォルダで次のコマンドを実行し、表示されたURLを開きます。</small><code>node studio.cjs serve art.json</code><small>この画面から外部への送信はありません。AIとの会話はお使いのAIアプリで行います。</small>')
+  $('ask').value='PixelStudio の AGENTS.md を読んで、'+a.w+'×'+a.h+' px で、風に揺れる花と蝶のドット絵を作って。8コマで自然にループさせ、編集用JSONと8倍の透過GIF、PNGを出力し、絵と動きを確認して。'
+  bind('copyAsk',async()=>{
+    try{await navigator.clipboard.writeText($('ask').value);text('copyAsk','コピーしました')}
+    catch{$('ask').select();document.execCommand('copy')}
+  })
+  bind('pass',jsonSave);bind('receive',()=>{modal.close();$('file').click()})
+}
+let busy=false
+async function poll(force=false){
+  if(busy||stroke||modal.open)return
+  busy=true
+  try{
+    const res=await fetch('/art',{cache:'no-store',headers:!force&&revision?{'If-None-Match':revision}:{}})
+    if(res.status===304){waiting=null;text('local',dirty?'ファイル未反映':'AI 連携中');return}
+    if(!res.ok)throw Error(await res.text())
+    const rev=res.headers.get('etag')
+    if(!force&&rev===revision){text('local',dirty?'ファイル未反映':'AI 連携中');return}
+    if(dirty&&!force){waiting=rev;text('local','競合あり ・ AI 連携を確認');return}
+    const b=P.read(await res.json())
+    if(stroke||modal.open||(!force&&dirty))return
+    if(liveAsset){
+      if(dirty){const v=structuredClone(liveAsset);v.name+=' 手描き控え';lib.push(v)}
+      lib[lib.indexOf(liveAsset)]=b
+    }else lib.push(b)
+    const show=force||!liveAsset||a===liveAsset
+    revision=rev;liveAsset=b;dirty=false;waiting=null
+    if(show)select(b);else{drawLib();persist()}
+    text('local','AI 連携中');toast('連携ファイルを読み込みました')
+  }catch(e){text('local','連携停止 ・ ファイルを確認');if(force)alert(e.message)}
+  finally{busy=false}
+}
+async function push(){
+  if(busy||!liveAsset||a!==liveAsset)return
+  busy=true
+  try{
+    const data=JSON.stringify(a)
+    const res=await fetch('/art',{method:'PUT',headers:{'Content-Type':'application/json','If-Match':revision},body:data})
+    if(!res.ok)throw Error(await res.text())
+    revision=res.headers.get('etag');dirty=data!==JSON.stringify(liveAsset);waiting=null
+    persist();modal.close();toast('連携ファイルを更新しました')
+  }catch(e){alert(e.message)}finally{busy=false}
+}
+function motion(){
+  dialog('動きをつける',
+    '<label>動き<select id="effect"><option value="float">ふわふわ浮く</option><option value="jump">ジャンプ</option><option value="breathe">呼吸する</option><option value="wave">風に揺れる</option></select></label>'+
+    '<label>動かす範囲<select id="target"><option>全レイヤー</option><option id="targetLayer"></option></select></label>'+
+    '<div class="row"><label class="grow">変化量 (px)<input type="number" id="amount" min="1" max="64" value="2" required></label>'+
+    '<label class="grow">コマ数<input type="number" id="length" min="2" max="128" value="8" required></label>'+
+    '<label class="grow">時間 (ms / コマ)<input type="number" id="duration" min="20" max="60000" value="120" required></label></div>'+
+    '<small>現在のコマをもとに、新しい作品を作ります。キャンバスからはみ出す部分は切り取られます。元の作品はそのまま残ります。</small>'+ok('作成して再生'),()=>{
+      const b=P.animate(a,{effect:$('effect').value,frame:f,layer:$('target').selectedIndex?l:undefined,
+        amount:+$('amount').value,frames:+$('length').value,ms:+$('duration').value})
+      b.name+=' ・'+$('effect').selectedOptions[0].textContent
+      append(b);play()
+    })
+  text('targetLayer','選択レイヤー ・ '+a.layers[l].name)
+}
+const actions={
+  motion,
+  title:rename,new:()=>dimensions(true),addAsset:()=>dimensions(true),size:()=>dimensions(false),
+  open:()=>$('file').click(),save:()=>{if(connected&&a===liveAsset)aiDialog();else jsonSave()},export:exportDialog,ai:aiDialog,
+  undo:()=>undo(),redo:()=>undo(true),plus:()=>zoom(1),minus:()=>zoom(-1),fit,
+  gridBtn:()=>{grid=!grid;if(grid&&z<4)zoom(4-z);render();drawTools()},
+  prev:()=>go(f-1),next:()=>go(f+1),play,onion:()=>{ghost=!ghost;drawTools();render()},
+  copyFrame:()=>addFrame(true),delFrame:()=>change(()=>{a.frames.splice(f,1);f=Math.max(0,f-1)}),
+  previewToggle:()=>{preview=!preview;animateMini(true)},
+  addLayer,up:()=>moveLayer(1),down:()=>moveLayer(-1),
+  delLayer:()=>change(()=>{a.layers.splice(l,1);a.frames.forEach(v=>v.rows.splice(l,1));l=Math.max(0,l-1)}),
+  palSave:()=>nameDialog('パレットを登録','マイパレット',n=>register(n,a.palette.slice())),
+  palMenu,addColor:()=>{
+    dialog('色を追加','<label>カラー<input type="color" id="extra"></label><label>HEX<input id="extraHex" pattern="#?[0-9a-fA-F]{6}" required></label>'+ok('追加'),()=>setColor($('extraHex').value,true))
+    $('extraHex').value=$('extra').value=a.palette[c]
+    $('extra').oninput=()=>$('extraHex').value=$('extra').value
+  },
+  keys:()=>dialog('ショートカット','<p>⌘ / Ctrl + Z　元に戻す<br>⇧ + ⌘ / Ctrl + Z　やり直す<br>⌘ / Ctrl + S　作品 JSON を保存<br>Space　再生・停止<br>← →　コマ移動<br>G　グリッド　　F　全体表示<br>右ドラッグ　消しゴム<br>Alt + クリック　スポイト</p><p>'+tools.map(([v,,k])=>k+'　'+v).join('<br>')+'</p><small>タイムラインをドラッグしてコマを並べ替えられます。移動・反転は現在のコマの選択レイヤーが対象です。</small>')
+}
+Object.entries(actions).forEach(([id,fn])=>bind(id,fn))
+$('brush').oninput=drawTools
+$('ms').onfocus=stop
+$('ms').onchange=e=>change(()=>frame().ms=Math.round(Math.min(60000,Math.max(20,+e.target.value))))
+$('loop').onchange=e=>change(()=>a.bounce=!!e.target.selectedIndex)
+$('mode').onchange=()=>animateMini(true)
+$('color').onchange=e=>setColor(e.target.value)
+$('hex').onchange=e=>setColor(e.target.value)
+$('palette').onchange=e=>applyPalette(options()[+e.target.value])
+document.onkeydown=e=>{
+  if(stroke||modal.open||!a)return
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){
+    if(e.key==='Enter')e.target.blur()
+    return
+  }
+  const k=e.key.toUpperCase()
+  if(e.metaKey||e.ctrlKey){
+    if(k==='Z'||k==='S'){e.preventDefault();if(k==='S')jsonSave();else undo(e.shiftKey)}
+    return
+  }
+  const id={Space:'play',ArrowRight:'next',ArrowLeft:'prev',KeyG:'gridBtn',KeyF:'fit',Minus:'minus',Equal:'plus'}[e.code]
+  if(id){e.preventDefault();actions[id]();return}
+  const i=tools.findIndex(v=>v[2]===k)
+  if(i>=0&&!e.repeat)choose(i)
+}
+async function start(){
+  db=await openDB()
+  let saved
+  try{custom=await storage('studio/palettes')||[];saved=await storage(key)}catch{toast('自動保存データを取得できませんでした')}
+  lib=saved?.lib?.length?saved.lib:samples()
+  if(connected){
+    liveAsset=lib[saved?.liveIndex];dirty=!!saved?.dirty;revision=saved?.revision||''
+    $('ai').classList.add('on')
+  }
+  a=lib[saved?.index]||lib[0];l=a.layers.length-1
+  paint.onpointerleave();fit();refresh();status(saved?'自動保存済み':'ローカル編集')
+  new ResizeObserver(()=>{if(autoFit)fit();animateMini()}).observe(view)
+  if(connected){await poll();setInterval(poll,1600)}
+}
+start()
+
+</script>
+</body>
+</html>

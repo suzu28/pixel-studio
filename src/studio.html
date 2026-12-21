@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Studio</title>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header class="row">
+  <div class="brand row"><svg viewBox="0 0 15 13" width="34" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h2v2H2zm9 0h2v2h-2zM4 2h7v1h2v2h2v5h-2V8h-1v3h-2V9H5v2H3V8H2v2H0V5h2V3h2zm0 3v2h2V5zm5 0v2h2V5zM1 11h2v2H1zm11 0h2v2h-2z" fill-rule="evenodd"/></svg>Pixel Studio</div>
+  <i class="divider"></i>
+  <button id="title" class="plain" data-i="edit" title="作品名を変更"></button>
+  <span class="muted row" id="status"></span>
+  <span class="grow"></span>
+  <button data-i="plus" id="new">新規</button>
+  <button data-i="folder" id="open">開く</button>
+  <button data-i="save" id="save">保存</button>
+  <input type="file" hidden accept=".json" id="file">
+  <i class="divider"></i>
+  <button class="ai" data-i="spark" id="ai">AI 連携</button>
+  <button class="primary" data-i="export" id="export">書き出し</button>
+</header>
+<main>
+  <aside class="left">
+    <section>
+      <h2>描画ツール</h2>
+      <div id="tools"></div>
+      <div class="row brushlabel"><span>ブラシサイズ</span><span class="grow"></span><output id="brushValue"></output></div>
+      <input type="range" id="brush" min="1" max="12" value="1" aria-label="ブラシサイズ">
+    </section>
+    <section class="library">
+      <div class="row heading"><h2>ライブラリ</h2><span class="count" id="count"></span><span class="grow"></span><button class="plain" data-i="plus" id="addAsset" title="作品を新規作成"></button></div>
+      <div id="assets"></div>
+    </section>
+    <div class="help"><button class="plain" id="keys" data-i="keyboard">ショートカット</button></div>
+  </aside>
+  <article>
+    <div class="bar row">
+      <button class="plain" id="undo" data-i="undo" title="元に戻す (⌘/Ctrl Z)"></button>
+      <button class="plain" id="redo" data-i="redo" title="やり直す (⇧ ⌘/Ctrl Z)"></button>
+      <i class="divider"></i>
+      <button class="plain mono" id="size" title="キャンバスサイズを変更"></button>
+      <span class="grow"></span>
+      <button class="plain" data-i="grid" id="gridBtn" title="グリッド (G)">グリッド</button>
+      <i class="divider"></i>
+      <button class="plain" data-i="minus" id="minus" title="縮小"></button>
+      <span id="zoom" class="mono"></span>
+      <button class="plain" data-i="plus" id="plus" title="拡大"></button>
+      <button class="plain" id="fit" data-i="fit" title="全体を表示 (F)"></button>
+    </div>
+    <div id="view">
+      <div id="board" class="checker"><canvas id="paint"></canvas><div id="grid"></div><div id="cursor"></div></div>
+    </div>
+    <section class="timeline">
+      <div class="row">
+        <button class="plain" id="prev" data-i="prev" title="前のコマ (←)"></button>
+        <button class="primary" id="play" data-i="play" title="再生・停止 (Space)"></button>
+        <button class="plain" id="next" data-i="next" title="次のコマ (→)"></button>
+        <span class="mono" id="position"></span>
+        <i class="divider"></i>
+        <label class="time row" title="選択したコマの表示時間"><input type="number" min="20" max="60000" id="ms">ms</label>
+        <select id="loop" aria-label="再生方法"><option>ループ</option><option>往復</option></select>
+        <span class="grow"></span>
+        <button class="plain" id="motion" data-i="spark" title="現在のコマから動きを作る">動きをつける</button>
+        <button class="plain" data-i="ghost" id="onion" title="前のコマを薄く表示">残像</button>
+        <i class="divider"></i>
+        <button data-i="copy" class="plain" id="copyFrame" title="コマを複製"></button>
+        <button data-i="trash" class="plain" id="delFrame" title="コマを削除"></button>
+      </div>
+      <div id="frames" class="row"></div>
+    </section>
+  </article>
+  <aside class="right">
+    <section class="preview">
+      <div class="heading row"><h2>プレビュー</h2><span class="grow"></span>
+        <button class="plain" id="previewToggle" title="プレビュー再生・停止"></button>
+        <select id="mode" aria-label="プレビュー倍率"><option>自動</option><option>等倍</option><option>3 × 3</option></select>
+      </div>
+      <div id="screen" class="checker"><canvas id="mini"></canvas></div>
+    </section>
+    <section>
+      <div class="heading row"><h2>カラーパレット</h2><span class="grow"></span><button class="plain" id="palSave" data-i="bookmark" title="パレットを登録"></button><button class="plain" data-i="more" id="palMenu" title="パレット管理・読み書き"></button></div>
+      <select id="palette" aria-label="パレットを切り替え"></select>
+      <div id="colors"></div>
+      <div class="row ink">
+        <input type="color" id="color" title="選択色を変更">
+        <input id="hex" class="mono" maxlength="7" aria-label="選択色のHEX値">
+        <span class="grow"></span>
+        <button data-i="plus" class="plain" id="addColor" title="色を追加">色を追加</button>
+      </div>
+    </section>
+    <section>
+      <div class="row heading"><h2>レイヤー</h2><span class="grow"></span>
+        <button class="plain" data-i="up" id="up" title="上へ"></button>
+        <button class="plain" data-i="down" id="down" title="下へ"></button>
+        <button class="plain" data-i="trash" id="delLayer" title="レイヤーを削除"></button>
+        <button class="plain" data-i="plus" id="addLayer" title="レイヤーを追加"></button>
+      </div>
+      <div id="layers"></div>
+    </section>
+  </aside>
+</main>
+<footer class="row"><span id="xy" class="mono"></span><i class="divider"></i><span id="active"></span><span class="grow"></span><span id="details"></span><i class="divider"></i><span class="row"><b class="led"></b><span id="local">ローカル</span></span></footer>
+<dialog id="modal"><div class="row"><h1 id="heading" class="grow"></h1><button class="plain" data-i="close" id="close" title="閉じる"></button></div><form id="form"></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+/*CORE*/
+</script>
+<script>
+/*SAMPLES*/
+/*UI*/
+</script>
+</body>
+</html>
