@@ -135,16 +135,19 @@ function render(){
   if(ghost&&!playing&&f>0){q.globalAlpha=.25;q.drawImage(thumb(a,f-1),0,0);q.globalAlpha=1}
   q.drawImage(thumb(a,f),0,0)
   paint.style.width=a.w*z+'px';paint.style.height=a.h*z+'px'
-  $('board').style.backgroundSize=(2*z*Math.max(1,Math.round(12/z)))+'px '+(2*z*Math.max(1,Math.round(12/z)))+'px'
-  $('grid').style.background=grid&&z>=4?'linear-gradient(#ffffff2c 1px, transparent 1px),linear-gradient(90deg,#ffffff2c 1px,transparent 1px)':'none'
-  $('grid').style.backgroundSize=z+'px '+z+'px'
+  $('board').style.setProperty('--dot',z+'px')
+  $('grid').hidden=!grid||z<4
   text('zoom',Math.round(z*100)+'%')
   if(!preview||playing||stroke)showMini(f)
 }
 function showMini(i){
   const mode=$('mode').selectedIndex,screen=$('screen'),m=renderIndices($('mini'),a,i,undefined,mode===2?3:1)
   const ratio=Math.max(.01,Math.min((screen.clientWidth-4)/m.width,(screen.clientHeight-4)/m.height))
-  m.style.width=m.width*(mode===1?1:ratio<2?ratio:Math.max(1,Math.floor(ratio)))+'px'
+  // Fractional checker tiles drift away from the artwork. Fit whole pixels when possible.
+  const scale=mode===1?1:ratio<1?ratio:Math.floor(ratio)
+  m.style.width=m.width*scale+'px'
+  m.style.setProperty('--dot',scale+'px')
+  m.classList.toggle('checker',scale>=1)
 }
 function animateMini(reset=false){
   clearTimeout(miniTimer)
